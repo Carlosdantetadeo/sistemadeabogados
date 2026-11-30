@@ -77,6 +77,12 @@ SC={
  'BillingConfirmation':obj({'documentType':S,'externalReference':S,'issuedOn':DATE,'dueOn':DATE,'version':VER},['documentType','externalReference','issuedOn','dueOn','version']),
  'PaymentInput':obj({'amount':MONEY,'currency':S,'date':DATE,'reference':S,'version':VER},['amount','currency','date','reference','version']),
  'PaymentView':obj({'id':ID,'invoiceId':ID,'amount':MONEY,'currency':S,'date':DATE,'reference':S,'reversesId':ID},['id','invoiceId','amount','currency','date','reference']),
+ 'FeeAgreementInput':obj({'currency':{'type':'string','pattern':'^[A-Z]{3}$'},'fixedAmount':MONEY,'successCondition':S,'successPercentage':POS},['currency']),
+ 'FeeAgreementView':obj({'id':ID,'caseId':ID,'currency':S,'fixedAmount':MONEY,'successCondition':S,'successPercentage':POS,'status':enum('draft','agreed','closed'),'createdBy':ID,'version':VER},['id','caseId','currency','status','createdBy','version']),
+ 'FeeInstallmentInput':obj({'kind':enum('anticipo','cuota','bono_exito','otro'),'dueOn':DATE,'amount':MONEY,'notes':S},['kind','amount']),
+ 'FeeInstallmentView':obj({'id':ID,'feeAgreementId':ID,'kind':S,'dueOn':DATE,'amount':MONEY,'status':enum('pending','partial','paid','overdue','cancelled'),'notes':S,'registeredBy':ID,'approvedBy':ID,'version':VER},['id','feeAgreementId','kind','amount','status','registeredBy','version']),
+ 'FeeReceiptInput':obj({'installmentId':ID,'amount':MONEY,'currency':{'type':'string','pattern':'^[A-Z]{3}$'},'date':DATE,'reference':S,'version':VER},['amount','currency','date','reference','version']),
+ 'FeeReceiptView':obj({'id':ID,'feeAgreementId':ID,'installmentId':ID,'amount':MONEY,'currency':S,'date':DATE,'reference':S,'registeredBy':ID,'reversesId':ID},['id','feeAgreementId','amount','currency','date','reference','registeredBy']),
  'PortalCaseView':obj({'id':ID,'code':S,'publicTitle':S,'publicStatus':S,'contactName':S},['id','code','publicTitle','publicStatus','contactName']),
  'PortalPublicationView':obj({'id':ID,'title':S,'publicText':S,'publishedVersionId':ID,'versionSequence':VER,'downloadAllowed':BOOL,'publishedAt':TIME},['id','title','downloadAllowed','publishedAt']),
  'AuditView':obj({'id':ID,'actorId':ID,'personId':ID,'resourceId':ID,'action':S,'occurredAt':TIME,'result':S,'reason':S,'before':{'type':'object','additionalProperties':S},'after':{'type':'object','additionalProperties':S}},['id','actorId','personId','resourceId','action','occurredAt','result']),
@@ -210,6 +216,12 @@ def build():
     endpoint('/billing-drafts/{id}/export','get','exportBilling','CSV protegido','R08',finance+' Neutralizar prefijos de fórmulas, revalidar acceso y expiración.',binary=True)
     endpoint('/invoices/{id}/payments','post','createPayment','Registrar abono','R08',finance+' Misma moneda, no exceder saldo; registro no es conciliación bancaria.',body='PaymentInput',out='PaymentView',idem=True)
     endpoint('/payments/{id}/reversals','post','reversePayment','Revertir abono','R08',finance+' Conservar original.',body='Reason',out='PaymentView',idem=True)
+    endpoint('/cases/{id}/fee-agreement','get','getFeeAgreement','Honorario pactado del expediente','R23 R16',finance,out='FeeAgreementView')
+    endpoint('/cases/{id}/fee-agreement','post','createFeeAgreement','Pactar honorario del expediente','R23',finance+' Uno por expediente, nunca por proyecto; honorario distinto del costo operativo de R07.',body='FeeAgreementInput',out='FeeAgreementView',idem=True)
+    endpoint('/fee-agreements/{id}/installments','post','createFeeInstallment','Registrar cuota, anticipo o bono de éxito','R23',finance+' Monto determinado por quien lo registra, sin cálculo automático.',body='FeeInstallmentInput',out='FeeInstallmentView',idem=True)
+    endpoint('/installments/{id}/approvals','post','approveFeeInstallment','Aprobar bono de éxito','R23',finance+' Persona revisora distinta de quien lo registra, igual que la aprobación de costos de R07.',body='ApprovalInput',out='FeeInstallmentView',idem=True)
+    endpoint('/fee-agreements/{id}/receipts','post','createFeeReceipt','Registrar recibo del cliente','R23',finance+' No exige factura ni comprobante externo previo; puede registrarse antes que cualquier facturación de R08.',body='FeeReceiptInput',out='FeeReceiptView',idem=True)
+    endpoint('/receipts/{id}/reversals','post','reverseFeeReceipt','Revertir recibo','R23',finance+' Conservar original; saldo se recalcula desde los recibos vigentes.',body='Reason',out='FeeReceiptView',idem=True)
     endpoint('/portal/cases','get','listPortalCases','Portal de solo lectura','R09 R16','Solo cliente con vínculo y concesión individual; ninguna tarea interna, economía ni IA.',out='PortalCaseView',page=True)
     endpoint('/portal/cases/{id}','get','getPortalCase','Ficha reducida','R09 R16','Solo expediente habilitado para su cuenta.',out='PortalCaseView')
     endpoint('/portal/publications/{id}','get','getPortalPublication','Revisión publicada','R09','Solo audiencia actual, versión concreta publicada; nuevas versiones internas no se entregan.',out='PortalPublicationView')

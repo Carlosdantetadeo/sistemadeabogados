@@ -223,6 +223,16 @@ La recuperación de una baja lógica exige el mismo control y devuelve el docume
 
 La retención se configura por tipo documental y cierre del expediente, sin fijar plazos jurídicos en código. Las suspensiones de eliminación prevalecen. Los respaldos siguen su propio ciclo; un registro de purgas permite no reintroducir documentos eliminados al restaurar una copia. La auditoría conserva un identificador y el hecho de la purga, sin guardar el contenido eliminado.
 
+### R23 Honorarios y pagos de clientes
+
+Cada expediente puede tener un honorario pactado con el cliente, distinto del costo operativo de R07. FeeAgreement registra expediente, moneda, monto fijo opcional, condición de éxito en texto libre (por ejemplo un porcentaje de recupero o un monto por sentencia favorable), porcentaje opcional, estado borrador, pactado o cerrado, creador y versión. Se pacta por expediente, no por proyecto: expedientes distintos de un mismo cliente pueden tener honorarios distintos.
+
+FeeInstallment registra lo pactado a futuro: anticipo, cuota, bono de éxito u otro concepto, con fecha límite opcional —el bono de éxito puede no tener fecha fija—, monto, estado pendiente, parcial, pagado, vencido o anulado, y una nota libre para un saldo parcial. Registrar un bono de éxito exige que una segunda persona económica lo apruebe, distinta de quien lo registró, igual que la aprobación de costos de R07. No se calcula automáticamente el monto del éxito: lo determina la persona que lo registra, conforme al resultado real del caso.
+
+FeeReceipt registra el dinero efectivamente recibido del cliente, vinculado opcionalmente a una cuota planeada. A diferencia de R08, no exige una factura externa confirmada previa: el cliente puede pagar un anticipo o una cuota antes de que exista comprobante. Cada recibo guarda fecha, monto, moneda, referencia y registrador. Corregir un recibo crea una reversión que conserva el original, igual que los abonos de R08; no se borra ni edita un recibo ya registrado.
+
+Leer o registrar honorarios, cuotas y recibos exige el mismo acceso económico explícito de R07 y R08: proyecto y expediente autorizados para la persona. El cliente no accede a este módulo. Es un módulo separado del costo operativo del expediente y no sustituye su aprobación ni su facturación de gastos.
+
 ## 6 Pantallas y flujos del mockup
 
 El mockup debe permitir revisar navegación, roles, estados y mensajes antes de programar. Usará datos ficticios y simulará autorizaciones; no demostrará por sí solo la seguridad del servidor. Cada pantalla indicará sus estados vacío, cargando, error, sin permiso y operación correcta cuando sean aplicables. En Proyectos se revisará listado compacto → ficha → expediente y regreso al listado con contexto conservado. La paginación se comprobará con más de 25 proyectos y con cero resultados, para cada perfil.

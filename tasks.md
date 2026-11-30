@@ -36,6 +36,7 @@ Las tareas son trabajo pendiente de construcción. «Completada» exige comporta
 | T26 | Validación integral, revisión de decisiones y ensayo de migración. T15 T16 T19 T20 T23 T24 T25 T27. | Todos los requisitos iniciales; A01 a A38 |
 | T27 | Interruptor IA apagado y bloqueo de procesamiento. T03 T04. Debe preceder T26. | R12 inicial; A38 |
 | T28 | IA con fuentes, filtros, cuotas, contrato de proveedor y evaluación. T26 T27 y D07. | R12 posterior; A39 A40 |
+| T29 | Honorario pactado por expediente, cuotas, anticipos, bono de éxito con segunda aprobación y recibos con reversión, módulo separado de costos y facturación. T17. | R23; A41 A42 A43 A44 |
 
 ### Cobertura por requisito
 
@@ -63,5 +64,6 @@ Las tareas son trabajo pendiente de construcción. «Completada» exige comporta
 | R20 Importación | A28 A29 | T15 |
 | R21 Reportes | A30 A31 | T20 |
 | R22 Conservación | A16 A36 | T21 |
+| R23 Honorarios y pagos de clientes | A41 A42 A43 A44 | T29 |
 
-La constitución se verifica mediante estos requisitos: C01 y C10 con R16; C02 y C07 con R07 y R08; C03 con R09; C04 con R10 y R21; C05 con R05 y R22; C06 con R11; C08 con R12; C09 con R10, R11 y R14; C11 con esta matriz y T26; C12 con R13 y R19; C13 con R18; C14 con R17.
+La constitución se verifica mediante estos requisitos: C01 y C10 con R16; C02 y C07 con R07, R08 y R23; C03 con R09; C04 con R10 y R21; C05 con R05 y R22; C06 con R11; C08 con R12; C09 con R10, R11 y R14; C11 con esta matriz y T26; C12 con R13 y R19; C13 con R18; C14 con R17.

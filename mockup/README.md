@@ -1,12 +1,16 @@
 # Mockup local · Spec Kit Unificado v2
 
+Publicado para revisión el 2026-11-03 en [sistemadeabogados.vercel.app](https://sistemadeabogados.vercel.app).
+Es el mismo prototipo con datos ficticios y cambios en memoria. Desde el 2026-11-04, `/api`, `/auth` y `/healthz` se reenvían a la API desplegada y conectada a Supabase, pero las pantallas todavía no consumen datos reales ni ofrecen login real.
+Para volver a publicar desde la raíz: `vercel deploy --prod --yes --cwd mockup --scope manuelamericangym-2674`.
+
 Referencia: `../SpecKit_Firma_Legal_Unificado_v2.docx` (31 de octubre de 2026), especialmente secciones 4–6. El documento ya incorpora la decisión del usuario registrada en [decisiones.md](decisiones.md): gerente y superadministrador ven toda la cartera y gestionan accesos; abogados y asistentes solo los asignados; clientes solo el contenido publicado para ellos.
 
 Ejecuta desde la raíz `python -m http.server 5500 --bind 127.0.0.1 --directory mockup` y abre http://localhost:5500. También se puede abrir `index.html` directamente. La tipografía externa es opcional. Para simular operaciones debe haber conexión según el estado del navegador.
 
 El selector superior cambia entre los cinco perfiles para revisar sus recorridos. En móvil, el botón de menú abre todos los módulos, incluida economía y administración cuando corresponde. El selector «Revisar estado de pantalla» está aislado: solo aparece al abrir `http://localhost:5500/?review=1`; representa vacío, cargando, error, sin permiso y operación correcta. No aparece en la interfaz normal.
 
-Los datos y cambios viven exclusivamente en memoria y se reinician al recargar. El navegador simula permisos nominales; no demuestra seguridad de servidor. No hay autenticación real, API, escaneo de malware, conversión DOCX, envío de correo, conectores, emisión fiscal, IA ni PWA implementada. Las cargas muestran metadatos de demostración y no incorporan documentos reales. Las descargas documentales son TXT ficticios; las exportaciones CSV sí contienen los registros ficticios del recorrido.
+Los datos y cambios viven exclusivamente en memoria y se reinician al recargar. El navegador simula permisos nominales; no demuestra seguridad de servidor. En estas pantallas no hay autenticación real ni consumo de la API, escaneo de malware, conversión DOCX, envío de correo, conectores, emisión fiscal, IA ni PWA implementada. Las cargas muestran metadatos de demostración y no incorporan documentos reales. Las descargas documentales son TXT ficticios; las exportaciones CSV sí contienen los registros ficticios del recorrido.
 
 ## Recorridos
 

@@ -90,9 +90,12 @@ No arrancar un bucle permanente dentro de una función de Vercel. Hay dos modos:
 ## Despliegue en Vercel
 
 1. Importar el repositorio y seleccionar **Root Directory: `apps/api`**, framework NestJS y Node 22. El build usa el contrato incluido; si está disponible la raíz del monorepo, lo vuelve a copiar desde `contracts`.
+   El punto de entrada es `src/main.ts` y debe importar directamente `@nestjs/core` para que Vercel lo identifique. La factoría HTTP está en `src/http-app.ts`; no llamarla `app.ts`, porque Vercel la selecciona como entrada aunque no arranque un servidor. Se usa la detección nativa de NestJS, sin reglas `functions` para archivos fuera de `api`.
 2. Configurar las variables de `.env.example` necesarias. Preview y producción deben usar proyectos/buckets y credenciales separados.
 3. Ejecutar migraciones y bootstrap desde un entorno autorizado; no se ejecutan automáticamente al recibir tráfico ni en cada build.
 4. Desplegar primero en Preview, verificar `/healthz`, login/MFA, aislamiento, subida, publicación y revocación contra servicios reales. Configurar worker/scheduler, correo, respaldos y restauración.
-5. Publicar producción solo después de completar los controles operativos del Spec Kit. Esta carpeta contiene configuración de despliegue; todavía no hay un despliegue remoto vinculado o verificado.
+5. La operación con datos reales requiere completar los controles operativos del Spec Kit. La API fue publicada el 2026-11-04 en [sistemadeabogados-api.vercel.app](https://sistemadeabogados-api.vercel.app), con Node 22 y variables privadas de producción. Se comprobaron salud, consulta de sesiones contra Supabase y rechazo de sesiones inválidas, CORS, encabezados de seguridad y no caché. Bootstrap, login/MFA de cuentas reales, Storage y proveedores siguen pendientes.
+
+La raíz local está vinculada al proyecto `sistemadeabogados-api`: desde ella, `vercel deploy --prod --yes --scope manuelamericangym-2674` publica la API. El sitio se publica por separado con `--cwd mockup` y reenvía `/api`, `/auth` y `/healthz` al backend. Sus pantallas todavía simulan los datos; disponer de las rutas no implementa el frontend funcional.
 
 Referencias: [NestJS en Vercel](https://vercel.com/docs/frameworks/backend/nestjs), [límites de funciones](https://vercel.com/docs/functions/limitations), [conexión PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres), [compatibilidad S3](https://supabase.com/docs/guides/storage/s3/compatibility).

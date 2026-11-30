@@ -8,7 +8,7 @@ import {initialGrant} from '../src/core.js';
 import {maximum} from '../src/policy.js';
 import request from 'supertest';
 import {Runtime} from '../src/runtime.js';
-import {createApp} from '../src/app.js';
+import {createApp} from '../src/http-app.js';
 export class TestDb implements Database {
  readonly engine=new PGlite();
  async query<T extends Row=Row>(q:string,values:any[]=[]){const r=await this.engine.query<T>(q,values);return {rows:r.rows,rowCount:r.affectedRows};}
@@ -25,6 +25,7 @@ export class MemoryStorage implements Storage {
 export async function setup(){
  process.env.APP_ORIGIN='http://localhost:3000';process.env.NODE_ENV='test';
  const db=new TestDb();await db.engine.exec(await readFile(new URL('../migrations/001_initial.sql',import.meta.url),'utf8'));
+ await db.engine.exec(await readFile(new URL('../migrations/004_fee_agreements.sql',import.meta.url),'utf8'));
  const firm=randomUUID();await db.query('INSERT INTO firms(id,name) VALUES($1,$2)',[firm,'Test firm']);
  const users:Record<string,User>={};
  for(const [name,role] of [['admin','superadmin'],['manager','manager'],['lawyer','lawyer'],['otherLawyer','lawyer'],['assistant','assistant'],['client','client']]){

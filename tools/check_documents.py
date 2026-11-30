@@ -24,7 +24,7 @@ def check():
             assert set(re.findall(r'\{([^}]+)\}',route))=={p['name'] for p in op['parameters'] if p['in']=='path'}
             assert any(k.startswith('2') for k in op['responses'])
             if method!='get':assert any(p['name']=='X-CSRF-Token' and p['required'] for p in op['parameters'])
-    assert requirements=={f'R{i:02}' for i in range(1,23)}
+    assert requirements=={f'R{i:02}' for i in range(1,24)}
     def walk(value):
         if isinstance(value,dict):
             if '$ref' in value:
@@ -37,12 +37,12 @@ def check():
     walk(api)
     for domain in ['projects','cases','mailboxes','imports','portal/cases','admin/health']:
         assert '/'+domain in api['paths']
-    for i in range(1,23):
+    for i in range(1,24):
         token=f'R{i:02}'
         for name in ['spec.md','tasks.md','acceptance.md']:assert token in (ROOT/name).read_text(encoding='utf-8'),(name,token)
     accept=(ROOT/'acceptance.md').read_text(encoding='utf-8');tasks=(ROOT/'tasks.md').read_text(encoding='utf-8')
-    for i in range(1,41):assert f'A{i:02}' in accept
-    for i in range(1,29):assert f'T{i:02}' in tasks
+    for i in range(1,45):assert f'A{i:02}' in accept
+    for i in range(1,30):assert f'T{i:02}' in tasks
     schemas=api['components']['schemas']
     portal=schemas['PortalCaseView']['properties']
     assert not {'costs','amount','grants','nextAction','internalNotes','responsibleId'}&set(portal)
@@ -50,7 +50,7 @@ def check():
     assert 'approval' in schemas['CostView']['properties'] and 'billing' in schemas['CostView']['properties']
     assert not any(m!='get' for path,ms in api['paths'].items() if path.startswith('/portal/') for m in ms)
     with ZipFile(ROOT/'SpecKit_Firma_Legal_Unificado_v2.docx') as z:assert z.testzip() is None
-    print(f'PASS: {count} synchronized documents; local links; {len(seen)} operations; resolved references; R01–R22, A01–A40, T01–T28; portal/economy projections; DOCX integrity.')
+    print(f'PASS: {count} synchronized documents; local links; {len(seen)} operations; resolved references; R01–R23, A01–A44, T01–T29; portal/economy projections; DOCX integrity.')
     print('Structural design validation; not evidence of a working API or production security.')
 
 if __name__=='__main__':check()

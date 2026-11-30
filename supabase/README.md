@@ -3,11 +3,30 @@
 Proyecto indicado: `dpdtgpruudcqhebzcypq`.
 URL pública: `https://dpdtgpruudcqhebzcypq.supabase.co`.
 
-Verificado el 2026-11-02: acceso de la CLI y vínculo local completados;
-migraciones `001`–`003` aplicadas. Las 47 tablas de `public` tienen RLS y no
+Verificado nuevamente en modo de solo lectura el 2026-11-03: acceso de la CLI
+y vínculo local completados; migraciones `001`–`003` aplicadas el 2026-11-02.
+Las 47 tablas de `public` tienen RLS y no
 conceden privilegios a `anon` ni `authenticated`. El trigger de auditoría está
-activo y los checksums coinciden con el código local. La aplicación aún no está
-desplegada en Vercel; ver [estado y pendientes](../STATUS.md).
+activo y los checksums coinciden con el código local. La API fue publicada y
+su conexión de ejecución verificada el 2026-11-04; ver [estado y pendientes](../STATUS.md).
+
+El 2026-11-03 se añadió el servidor MCP `supabase` a la configuración global
+de Codex y se completó la autenticación OAuth. Está habilitado para este
+proyecto con `read_only=true`; `codex mcp list` confirmó `enabled` y `OAuth`.
+Tras recargar el cliente, `/mcp` permite revisar los servidores activos.
+Este acceso de consulta no sustituye las credenciales PostgreSQL ni Auth/Storage
+que la API necesita para ejecutarse.
+
+La revisión previa al despliegue del 2026-11-03 confirmó que el proyecto está
+activo y las migraciones están aplicadas, pero todavía no tiene estudios,
+usuarios, factores MFA verificados ni buckets. Auth ofrece firma ES256 y TOTP,
+pero conserva `http://localhost:3000` como URL y no tiene SMTP propio.
+La clave pública de Auth, las conexiones PostgreSQL y el certificado raíz
+están en `apps/api/.env`; falta completar bootstrap, Auth de cuentas reales,
+Storage y los proveedores restantes. El 2026-11-04 se comprobó la consulta de
+sesiones desde la [API en Vercel](https://sistemadeabogados-api.vercel.app/healthz).
+El [prototipo publicado](https://sistemadeabogados.vercel.app) reenvía las rutas
+de API y autenticación al backend, pero sus pantallas siguen usando datos ficticios.
 
 Desde la raíz del repositorio:
 

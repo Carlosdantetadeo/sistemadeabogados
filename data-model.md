@@ -37,6 +37,7 @@ Los identificadores son UUID generados por servidor. Las tablas de negocio lleva
 | DeletionRequest y PurgeRecord | Solicitante, autorización, baja, restauración y evidencia de ejecución de purga |
 | IdempotencyRecord | Actor, ruta, clave, hash de cuerpo, estado, respuesta y vencimiento |
 | AIConfiguration y AIJob | Posteriores: proveedor, referencia a secreto, cuotas, fuentes, reserva y consumo |
+| FeeAgreement, FeeInstallment y FeeReceipt | Expediente, moneda, monto fijo opcional, condición de éxito en texto libre, porcentaje opcional, estado borrador, pactado o cerrado, creador y versión; cuota con tipo anticipo, cuota, bono de éxito u otro, fecha límite opcional, monto, estado y nota; recibo con fecha, monto, moneda, referencia, registrador y reversión que conserva el original |
 
 ### Invariantes que debe imponer el servidor
 
@@ -63,3 +64,5 @@ Una baja lógica no destruye versiones. La purga no se ejecuta con retención pe
 Los permisos se filtran antes de búsquedas, paginación, agregados y contexto IA. Nunca se serializa una entidad completa para ocultar campos después en la interfaz.
 
 Una actualización con versión anterior devuelve conflicto; una repetición con la misma clave y distinto cuerpo también. Los trabajos en cola vuelven a comprobar acceso y estado al ejecutarse.
+
+Un honorario se pacta por expediente, no por proyecto; expedientes distintos de un mismo cliente no comparten honorario ni lo heredan. Registrar un bono de éxito exige aprobación de una persona económica distinta de quien lo registró. Un recibo registrado no se edita ni se borra: su corrección crea una reversión que conserva el original. El saldo del honorario se recalcula desde los recibos vigentes sin mezclar monedas.

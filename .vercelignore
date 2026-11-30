@@ -1,0 +1,14 @@
+*
+!package.json
+!package-lock.json
+!apps
+!apps/api
+!apps/api/package.json
+!apps/api/tsconfig.json
+!apps/api/vercel.json
+!apps/api/src
+!apps/api/src/**
+!apps/api/scripts
+!apps/api/scripts/copy-contract.mjs
+!contracts
+!contracts/openapi.yaml

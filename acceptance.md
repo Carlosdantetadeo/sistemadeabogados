@@ -97,3 +97,11 @@ A38 — R12. Con IA desactivada, las rutas de procesamiento se rechazan y ningun
 A39 — R12 condicionado. Al habilitar IA, preguntar por E1 devuelve fuentes de sus versiones autorizadas. No recupera E2, documentos económicos prohibidos ni contenido bloqueado por el cliente. Revocar durante el trabajo impide entregar el resultado. Sin evidencia responde que no dispone de información suficiente.
 
 A40 — R12 condicionado. Consultas simultáneas respetan las reservas de cuota; reintentos no duplican cargo local y consumo real concilia la estimación. Una instrucción maliciosa dentro de un PDF no modifica permisos ni ejecuta acciones. La salida conserva estado de borrador y no publica ni verifica plazos.
+
+A41 — R23. Un gerente o superadministrador autorizado crea el honorario de un expediente con moneda, monto fijo y condición de éxito en texto libre. Otro expediente del mismo cliente conserva su propio honorario independiente, sin heredarlo. Un usuario sin acceso económico al expediente no ve el honorario ni su existencia.
+
+A42 — R23. Se registra un recibo de anticipo contra el honorario del expediente sin que exista ninguna factura ni comprobante externo. El recibo guarda fecha, monto, moneda y referencia, y queda vinculado al honorario; no requiere una cuota previa.
+
+A43 — R23. Se registra una cuota de bono de éxito con el monto determinado por quien la registra, sin cálculo automático. Un segundo usuario económico distinto la aprueba; la misma persona no puede registrar y aprobar. Rechazar exige motivo y conserva el historial.
+
+A44 — R23. Corregir un recibo ya registrado crea una reversión con referencia al original; el recibo original no se edita ni se borra. El saldo del honorario se recalcula a partir de los recibos vigentes, sin mezclar monedas.
