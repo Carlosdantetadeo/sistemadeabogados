@@ -21,8 +21,11 @@ SC={
  'Reason':obj({'reason':{'type':'string','minLength':5},'version':VER},['reason','version']),
  'Version':obj({'version':VER},['version']),
  'UserInput':obj({'email':{'type':'string','format':'email'},'name':S,'role':ROLES},['email','name','role']),
- 'UserUpdate':obj({'role':ROLES,'active':BOOL,'replacementId':ID,'reason':S,'version':VER},['reason','version']),
- 'UserView':obj({'id':ID,'name':S,'email':S,'role':ROLES,'active':BOOL,'version':VER},['id','name','role','active','version']),
+ 'UserUpdate':obj({'role':ROLES,'active':BOOL,'custodian':BOOL,'replacementId':ID,'reason':S,'version':VER},['reason','version']),
+ 'UserView':obj({'id':ID,'name':S,'email':S,'role':ROLES,'active':BOOL,'custodian':BOOL,'version':VER},['id','name','role','active','version']),
+ 'SupportAccessInput':obj({'userId':ID,'actions':{'type':'array','items':ACTIONS,'minItems':1,'uniqueItems':True},'validUntil':TIME,'reason':{'type':'string','minLength':5}},['userId','actions','validUntil','reason']),
+ 'SupportAccessDecision':obj({'decision':enum('approve','reject'),'reason':{'type':'string','minLength':5},'version':VER},['decision','reason','version']),
+ 'SupportAccessView':obj({'id':ID,'caseId':ID,'userId':ID,'requestedBy':ID,'actions':arr(ACTIONS),'reason':S,'validUntil':TIME,'status':enum('pending','active','rejected','revoked','expired'),'approverIds':arr(ID),'grantId':ID,'createdAt':TIME,'version':VER},['id','caseId','userId','requestedBy','actions','reason','validUntil','status','approverIds','createdAt','version']),
  'SessionView':obj({'user':ref('UserView'),'firmId':ID,'mfaRequired':BOOL,'globalOperationalAccess':BOOL},['user','firmId','mfaRequired','globalOperationalAccess']),
  'InvitationView':obj({'id':ID,'email':S,'expiresAt':TIME},['id','email','expiresAt']),
  'ClientInput':obj({'name':S,'type':enum('person','company'),'documentType':S,'documentNumber':S,'email':S,'phone':S},['name','type']),
@@ -148,7 +151,12 @@ def build():
     endpoint('/admin/health','get','getHealth','Estado de servicios y restauración','R01 R14','Solo superadmin; sin contenido de expedientes, credenciales ni importes.',out='HealthView')
     endpoint('/users','get','listUsers','Cuentas del estudio','R01','Solo superadmin.',out='UserView',page=True)
     endpoint('/users/invitations','post','createInvitation','Invitar una cuenta','R01','Solo superadmin; invitación de un uso, con caducidad, sin accesos a expedientes.',body='UserInput',out='InvitationView')
-    endpoint('/users/{id}','patch','updateUser','Perfil y actividad','R01 R16 R17','Solo superadmin. Proteger último superadmin; cambio de perfil recalcula alcance, invalida sesiones y permisos incompatibles. Suspensión inmediata abre incidencias de cobertura.',body='UserUpdate',out='UserView')
+    endpoint('/users/{id}','patch','updateUser','Perfil y actividad','R01 R16 R17','Solo superadmin. Custodio solo para gerente/superadmin. Proteger último superadmin; cambio de perfil recalcula alcance, invalida sesiones y permisos incompatibles. Suspensión inmediata abre incidencias de cobertura.',body='UserUpdate',out='UserView')
+    support='Acceso excepcional de soporte: no es un perfil global. Solicita dirección con gestión de accesos para una cuenta interna activa distinta; motivo, expediente, acciones compatibles sin economía, gestión de accesos ni bajas, y caducidad de hasta 24 horas. Dos custodios designados (gerente/superadmin), personas distintas entre sí, de quien solicita y de quien recibe; solo tras la segunda aprobación se crea una concesión acotada al expediente que vence sola. Todo queda auditado.'
+    endpoint('/cases/{id}/support-access','get','listSupportAccess','Accesos excepcionales del expediente','R01 R16 R17',manage+' '+support,out='SupportAccessView',page=True)
+    endpoint('/cases/{id}/support-access','post','createSupportAccess','Solicitar acceso excepcional de soporte','R01 R16 R17',manage+' '+support,body='SupportAccessInput',out='SupportAccessView',idem=True)
+    endpoint('/support-access/{id}/approvals','post','decideSupportAccess','Aprobar o rechazar acceso excepcional','R01 R16 R17',support+' Rechazar exige motivo; una solicitud vencida no puede aprobarse.',body='SupportAccessDecision',out='SupportAccessView',idem=True)
+    endpoint('/support-access/{id}/revoke','post','revokeSupportAccess','Revocar acceso excepcional','R01 R16 R17',manage+' Corta la concesión antes de su caducidad y conserva el historial.',body='Reason',out='SupportAccessView',idem=True)
     endpoint('/users/{id}/revoke-sessions','post','revokeSessions','Revocar sesiones','R01','Solo superadmin.',body='Reason')
     endpoint('/clients','get','listClients','Clientes autorizados','R02',global_policy,out='ClientView',page=True)
     endpoint('/clients','post','createClient','Crear cliente','R02','Solo dirección; identificación única por tipo; archivar en lugar de eliminar si tiene proyectos.',body='ClientInput',out='ClientView')

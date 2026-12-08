@@ -3,7 +3,7 @@ import {Sql,one,Row} from './db.js';
 import {User,direction,caseAccess,caseScope,activeAccount,teamMember,maximum,audit,version,internal,admin,manage} from './policy.js';
 import {ApiError,requireThat,missing} from './errors.js';
 import {pagination} from './paging.js';
-export function userView(u:Row){return {id:u.id,name:u.name,email:u.email,role:u.role,active:u.active,version:u.version};}
+export function userView(u:Row){return {id:u.id,name:u.name,email:u.email,role:u.role,active:u.active,custodian:!!u.custodian,version:u.version};}
 export function caseView(c:Row){return {id:c.id,projectId:c.project_id,code:c.code,title:c.title,type:c.type,stage:c.data.stage||'',status:c.status,responsibleId:c.responsible_id,followupId:c.followup_id,backupId:c.backup_id,nextAction:c.data.nextAction||'',version:c.version};}
 export function projectView(p:Row){return {id:p.id,code:p.code,name:p.name,clientId:p.client_id,clientName:p.client_name,leadId:p.lead_id,leadName:p.lead_name,partnerId:p.partner_id,status:p.status,version:p.version};}
 export function clientView(c:Row){return {id:c.id,name:c.name,type:c.type,archived:c.archived,version:c.version};}
