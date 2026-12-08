@@ -36,3 +36,4 @@
 @media(max-width:1100px){.cost-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.cost-table th:last-child{width:170px}}
 @media(max-width:760px){.cost-flow{grid-template-columns:1fr}.cost-table-wrap{border:0}.cost-table td .actions{justify-content:flex-end}.cost-wait{max-width:none}.panel-cost-sum{grid-template-columns:1fr}}
 .side-panel .tabs{flex-wrap:wrap;overflow-x:visible}
+.fee-sub{display:block;font-size:11px;color:#64796a;margin-top:4px}
