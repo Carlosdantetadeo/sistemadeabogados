@@ -111,7 +111,7 @@ with sync_playwright() as p:
     page.locator("dialog input[name=amount]").fill("1250.00")
     page.locator("dialog input[name=ref]").fill("ABONO-DEMO")
     page.locator("dialog button[type=submit]").click()
-    assert page.evaluate("db.invoices[0].paid === db.invoices[0].total")
+    assert page.evaluate("(i=>i.paid === i.total)(db.invoices.find(i=>i.id==='BOR-1'))")
     # Global access lets superadministration revoke a client grant; history remains.
     page.evaluate("revoke('EXP-2026-089','client')")
     page.locator("dialog textarea[name=reason]").fill("Retiro de acceso de prueba")
