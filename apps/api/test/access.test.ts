@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {setup,api,seedCase} from './support.js';
+import {setup,api,seedCase,seedDocument} from './support.js';
 import {asUser} from '../src/policy.js';
 
 // A09 — R17: transferring a case moves responsible/followup/backup and all pending work
@@ -177,5 +177,51 @@ test('tasks stay within the case team: outsiders rejected, assistants change onl
 
   // The client portal never exposes internal tasks.
   await api(x,'get',`/cases/${caseId}/tasks`,'client').expect(403);
+ }finally{await x.close();}
+});
+
+// A07 — R16 R17: once a lawyer's access to E1 is withdrawn, a saved download link stops working,
+// a report already requested (ready or still queued) no longer delivers content, searches stop
+// returning E1, and their authored history stays visible to the current team.
+test('withdrawing access cuts saved downloads, in-flight reports and search, while history stays with the team (A07, R16 R17)',async()=>{
+ const x=await setup();try{
+  const {caseId,project}=await seedCase(x),doc=await seedDocument(x,caseId);
+  const code=(await x.db.query('SELECT code FROM cases WHERE id=$1',[caseId])).rows[0].code;
+  const savedLink=`/versions/${doc.ver}/download`;
+
+  // Before the revocation the lawyer can download, search and export.
+  const original=await api(x,'get',savedLink,'lawyer').expect(200);
+  assert.equal(Buffer.from(original.body).toString(),doc.body.toString());
+  assert.ok((await api(x,'get',`/cases?q=${encodeURIComponent(code)}`,'lawyer').expect(200)).body.items.some((c:any)=>c.id===caseId));
+  const ready=(await api(x,'post',`/projects/${project}/reports`,'lawyer').send({format:'csv'}).expect(202)).body;
+  assert.equal((await x.runtime.worker.runOnce()).status,'completed');
+  await api(x,'get',`/reports/${ready.id}/download`,'lawyer').expect(200);
+  const queued=(await api(x,'post',`/projects/${project}/reports`,'lawyer').send({format:'csv'}).expect(202)).body;
+
+  // Management withdraws the lawyer's grant on E1.
+  const grant=(await x.db.query('SELECT id,version FROM case_grants WHERE case_id=$1 AND user_id=$2 AND revoked_at IS NULL',[caseId,x.users.lawyer.id])).rows[0];
+  await api(x,'post',`/grants/${grant.id}/revoke`,'lawyer','a07-revoke-by-lawyer-01').send({reason:'Intento sin gestión de accesos',version:grant.version}).expect(403);
+  await api(x,'post',`/grants/${grant.id}/revoke`,'manager','a07-revoke-lawyer-grant').send({reason:'Retiro de acceso al expediente',version:grant.version}).expect(200);
+
+  // The saved link no longer serves the file, not even a byte range, and does not reveal it exists.
+  await api(x,'get',savedLink,'lawyer').expect(404);
+  await api(x,'get',savedLink,'lawyer').set('Range','bytes=0-3').expect(404);
+  await api(x,'get',`/cases/${caseId}`,'lawyer').expect(404);
+
+  // A report that was already ready is regenerated under current permissions: no content.
+  await api(x,'get',`/reports/${ready.id}/download`,'lawyer').expect(404);
+  // A report still in the queue completes in the worker, but its download is refused too.
+  await x.runtime.worker.runOnce();
+  await api(x,'get',`/reports/${queued.id}/download`,'lawyer').expect(404);
+
+  // Searches and listings no longer include E1, by code or unfiltered.
+  assert.equal((await api(x,'get',`/cases?q=${encodeURIComponent(code)}`,'lawyer').expect(200)).body.items.length,0);
+  assert.ok(!(await api(x,'get','/cases','lawyer').expect(200)).body.items.some((c:any)=>c.id===caseId));
+
+  // The current team still sees the lawyer's authored history, and the revocation itself.
+  const history=(await api(x,'get',`/cases/${caseId}/history`,'otherLawyer').expect(200)).body.items;
+  assert.ok(history.some((h:any)=>h.actorId===x.users.lawyer.id&&h.action==='downloadVersion'));
+  assert.ok(history.some((h:any)=>h.actorId===x.users.manager.id&&h.action==='revokeGrant'));
+  await api(x,'get',`/cases/${caseId}/history`,'lawyer').expect(404);
  }finally{await x.close();}
 });
