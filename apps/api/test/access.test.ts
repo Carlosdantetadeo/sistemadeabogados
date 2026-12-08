@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {setup,api,seedCase,seedDocument} from './support.js';
-import {asUser} from '../src/policy.js';
+import {asUser,maximum} from '../src/policy.js';
+import {initialGrant} from '../src/core.js';
 
 // A09 — R17: transferring a case moves responsible/followup/backup and all pending work
 // together, the prior responsible loses access unless kept as a collaborator, history and
@@ -223,5 +224,73 @@ test('withdrawing access cuts saved downloads, in-flight reports and search, whi
   assert.ok(history.some((h:any)=>h.actorId===x.users.lawyer.id&&h.action==='downloadVersion'));
   assert.ok(history.some((h:any)=>h.actorId===x.users.manager.id&&h.action==='revokeGrant'));
   await api(x,'get',`/cases/${caseId}/history`,'lawyer').expect(404);
+ }finally{await x.close();}
+});
+
+// A08 — R01 R16 R17: changing an active account's profile rewrites its scope. Promotion to
+// management grants global consultation and access management without economic grants; demotion
+// keeps only compatible current grants; suspension removes all access; the last superadmin cannot
+// be removed without a replacement. Every profile change ends the account's open sessions.
+// Not covered: the exceptional support access with two approvals has no implementation yet.
+test('profile changes rewrite scope without economic grants, suspension removes access, last superadmin is protected (A08, R01 R16 R17)',async()=>{
+ const x=await setup();try{
+  const e1=await seedCase(x),e2=await seedCase(x);
+  const login=async(name:string,id:string)=>{const row=asUser((await x.db.query('SELECT * FROM users WHERE id=$1',[id])).rows[0]);const s=await x.db.transaction(sql=>x.runtime.auth.createSession(sql,row,true));x.sessions[name]={cookie:`session=${s.session}; csrf=${s.csrf}`,csrf:s.csrf};};
+  const userVersion=async(id:string)=>(await x.db.query('SELECT version FROM users WHERE id=$1',[id])).rows[0].version;
+  const change=async(id:string,body:object,status:number,actor='admin')=>api(x,'patch',`/users/${id}`,actor).send({reason:'Cambio de perfil revisado',version:await userVersion(id),...body}).expect(status);
+
+  // A lawyer assigned to E1 only.
+  const pid=randomUUID();
+  await x.db.query('INSERT INTO users(id,firm_id,person_id,email,name,role) VALUES($1,$2,$3,$4,$5,$6)',[pid,x.firm,randomUUID(),'promoted@example.test','Promoted','lawyer']);
+  await initialGrant(x.db,x.users.admin,e1.caseId,pid,maximum.lawyer,'Asignación a E1');
+  await login('promoted',pid);
+  await api(x,'get',`/cases/${e1.caseId}`,'promoted').expect(200);
+  await api(x,'get',`/cases/${e2.caseId}`,'promoted').expect(404);
+  await api(x,'get',`/cases/${e2.caseId}/grants`,'promoted').expect(404);
+
+  // Only superadministration changes profiles.
+  await change(pid,{role:'manager'},403,'manager');
+
+  // Promotion to manager: the open session ends; the new one has global consultation and access management.
+  assert.equal((await change(pid,{role:'manager'},200)).body.role,'manager');
+  await api(x,'get',`/cases/${e1.caseId}`,'promoted').expect(401);
+  await login('promoted',pid);
+  await api(x,'get',`/cases/${e2.caseId}`,'promoted').expect(200);
+  await api(x,'get',`/cases/${e2.caseId}/grants`,'promoted').expect(200);
+  assert.ok((await api(x,'get','/cases','promoted').expect(200)).body.items.some((c:any)=>c.id===e2.caseId));
+  // ...but no economic access: no project grant or economic action was created.
+  await api(x,'get',`/cases/${e1.caseId}/costs`,'promoted').expect(403);
+  assert.equal((await x.db.query('SELECT count(*)::integer n FROM project_grants WHERE user_id=$1',[pid])).rows[0].n,0);
+  assert.equal((await x.db.query("SELECT count(*)::integer n FROM case_grants WHERE user_id=$1 AND 'economic'=ANY(actions)",[pid])).rows[0].n,0);
+
+  // Demotion to assistant: global scope is gone; only the compatible part of the E1 grant remains.
+  await change(pid,{role:'assistant'},200);
+  await login('promoted',pid);
+  await api(x,'get',`/cases/${e2.caseId}`,'promoted').expect(404);
+  await api(x,'get',`/cases/${e2.caseId}/grants`,'promoted').expect(404);
+  await api(x,'get',`/cases/${e1.caseId}`,'promoted').expect(200);
+  const live=(await x.db.query('SELECT case_id,actions FROM case_grants WHERE user_id=$1 AND revoked_at IS NULL',[pid])).rows;
+  assert.deepEqual(live.map(g=>g.case_id),[e1.caseId]);
+  assert.ok(live[0].actions.every((a:string)=>maximum.assistant.includes(a)));
+  assert.ok(!live[0].actions.includes('edit')&&!live[0].actions.includes('publish'));
+  // The earlier, wider grant period is closed, not rewritten.
+  assert.ok((await x.db.query('SELECT count(*)::integer n FROM case_grants WHERE user_id=$1 AND revoked_at IS NOT NULL',[pid])).rows[0].n>=1);
+
+  // Suspension: the session stops working and a fresh one is refused; coverage is alerted, not reassigned.
+  await change(pid,{active:false},200);
+  await api(x,'get',`/cases/${e1.caseId}`,'promoted').expect(401);
+  await login('promoted',pid);
+  await api(x,'get',`/cases/${e1.caseId}`,'promoted').expect(401);
+  assert.equal((await x.db.query("SELECT count(*)::integer n FROM jobs WHERE kind='coverage_alert' AND resource_id=$1",[pid])).rows[0].n,1);
+
+  // The only superadmin can be neither deactivated nor demoted.
+  assert.equal((await change(x.users.admin.id,{active:false},409)).body.code,'LAST_SUPERADMIN');
+  assert.equal((await change(x.users.admin.id,{role:'manager'},409)).body.code,'LAST_SUPERADMIN');
+  // With a replacement in place, it can.
+  await change(x.users.manager.id,{role:'superadmin'},200);
+  await change(x.users.admin.id,{role:'manager'},200);
+  assert.equal((await x.db.query("SELECT count(*)::integer n FROM users WHERE firm_id=$1 AND active AND role='superadmin'",[x.firm])).rows[0].n,1);
+  // Each change is audited with before and after.
+  assert.equal((await x.db.query("SELECT count(*)::integer n FROM audit_events WHERE resource_id=$1 AND action='updateUser'",[pid])).rows[0].n,3);
  }finally{await x.close();}
 });
