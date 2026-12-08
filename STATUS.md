@@ -34,7 +34,7 @@ Los módulos siguientes ya tienen código de servidor, pero las tareas T01–T28
 
 | Área | Backend disponible | Lo que falta para operar |
 |---|---|---|
-| Identidad y cuentas | OIDC/Supabase JWT verificados, MFA, sesiones, CSRF, invitación, suspensión y revocación | Configurar y ensayar Supabase Auth/correo, recuperación y secretos reales |
+| Identidad y cuentas | OIDC/Supabase JWT verificados, MFA, sesiones, CSRF, invitación, suspensión y revocación; acceso excepcional de soporte con dos custodios, motivo, expediente, acciones y caducidad de hasta 24 horas (migración `005`, pendiente de aplicar en Supabase) | Configurar y ensayar Supabase Auth/correo, recuperación y secretos reales |
 | Clientes, proyectos y expedientes | SQL y migraciones aplicadas en Supabase; conexión verificada y API de creación/consulta, revisión de conflictos, filtros y paginación | Completar bootstrap y validar volumen/concurrencia nativos |
 | Equipo y permisos | Política en servidor, concesiones, periodos, revocación y transferencia auditada | Ensayar todos los reemplazos/delegaciones/cobertura con equipo y cuentas reales de prueba |
 | Actuaciones y documentos | Revisiones, cargas PUT privadas, análisis en cola, incorporación, versiones, publicación y baja lógica | Crear bucket privado y configurar procesador real de malware/contenido activo/preview; probar con muestras autorizadas |

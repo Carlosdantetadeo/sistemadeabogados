@@ -11,13 +11,14 @@ import {Documents} from './documents.js';
 import {PortalReports} from './portal-reports.js';
 import {Imports} from './imports.js';
 import {Worker} from './worker.js';
+import {SupportAccess} from './support.js';
 import {Storage} from './storage.js';
 import {User,asUser,caseAccess,economic,manage,admin} from './policy.js';
 import {projectAccess} from './core.js';
 import {ApiError,requireThat,missing} from './errors.js';
 export function canonical(value:any):string{if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';return JSON.stringify(value);}
 export class Runtime {
- readonly auth:Auth;readonly contract=new Contract();readonly core=new Core();readonly finance=new Finance();readonly fees=new Fees();readonly operations=new Operations();readonly documents:Documents;readonly portal=new PortalReports();
+ readonly auth:Auth;readonly contract=new Contract();readonly core=new Core();readonly finance=new Finance();readonly fees=new Fees();readonly operations=new Operations();readonly documents:Documents;readonly portal=new PortalReports();readonly support=new SupportAccess();
  readonly imports:Imports;readonly worker:Worker;
  constructor(readonly db:Database,storage:Storage){this.auth=new Auth(db);this.documents=new Documents(storage);this.imports=new Imports(storage);this.worker=new Worker(db,storage);}
  async execute(req:Request,res:Response){
@@ -37,7 +38,7 @@ export class Runtime {
       const idem=op.parameters.some(p=>p.name==='Idempotency-Key');let key:string|undefined,bodyHash:string|undefined;
       if(idem){key=req.header('Idempotency-Key');requireThat(key&&key.length>=16&&key.length<=128,400,'IDEMPOTENCY_REQUIRED','Usa una clave idempotente entre 16 y 128 caracteres.');bodyHash=createHash('sha256').update(canonical({path,body})).digest('hex');const cached=await one(sql,'SELECT * FROM idempotency_records WHERE actor_id=$1 AND operation=$2 AND key=$3 AND expires_at>now()',[u.id,req.method+' '+path,key]);if(cached){requireThat(cached.body_hash===bodyHash,409,'IDEMPOTENCY_CONFLICT','La clave ya fue utilizada con otro contenido.');await this.authorizeReplay(sql,u,op.operationId,id,cached.response,body);return cached.response;}}
       let result:any;
-      for(const service of [this.core,this.finance,this.fees,this.operations,this.documents,this.portal,this.imports]){result=await service.handle(op.operationId,sql,u,id,body,query,req.header('range'));if(result!==undefined)break;}
+      for(const service of [this.core,this.finance,this.fees,this.operations,this.documents,this.portal,this.imports,this.support]){result=await service.handle(op.operationId,sql,u,id,body,query,req.header('range'));if(result!==undefined)break;}
       requireThat(result!==undefined,503,'NOT_IMPLEMENTED','Esta capacidad todavía no está disponible.');
       if(!result.binary)result=this.contract.validateResponse(op,result);
       if(idem&&!result.binary){await sql.query('DELETE FROM idempotency_records WHERE actor_id=$1 AND operation=$2 AND key=$3 AND expires_at<=now()',[u.id,req.method+' '+path,key]);await sql.query('INSERT INTO idempotency_records(firm_id,actor_id,operation,key,body_hash,response) VALUES($1,$2,$3,$4,$5,$6)',[u.firm_id,u.id,req.method+' '+path,key,bodyHash,JSON.stringify(result)]);}
@@ -63,6 +64,8 @@ export class Runtime {
    if(op==='confirmImport'){requireThat(['manager','superadmin','lawyer'].includes(u.role),403);return;}
    if(op==='createOCRJob'){await this.documents.sourceVersion(sql,u,id,'upload');return;}
    if(op==='reviewOCRJob'){await this.documents.sourceVersion(sql,u,b.sourceVersionId,'upload');return;}
+   if(op==='decideSupportAccess'||op==='revokeSupportAccess'){const r=await one(sql,'SELECT case_id FROM support_access_requests WHERE id=$1 AND firm_id=$2',[id,u.firm_id]);if(!r)throw missing();if(op==='decideSupportAccess')requireThat((u as Row).custodian===true,403,'CUSTODIAN_REQUIRED','Solo un custodio designado decide accesos excepcionales.');else manage(u);await caseAccess(sql,u,r.case_id,'manage_access');return;}
+   if(op==='createSupportAccess'){manage(u);await caseAccess(sql,u,id,'manage_access');return;}
    if(['transferCase','createGrant','createDelegation'].includes(op)){await caseAccess(sql,u,id,'manage_access');return;}
    if(op==='transitionCase'){await caseAccess(sql,u,id,'edit');return;}
    const resources:Record<string,{table:string;action:string}>={revokeGrant:{table:'case_grants',action:'manage_access'},verifyDeadline:{table:'deadlines',action:'verify_deadline'},transitionDeadline:{table:'deadlines',action:'propose_deadline'},completeUpload:{table:'uploads',action:'upload'},confirmUpload:{table:'uploads',action:'upload'},publishActivity:{table:'activities',action:'publish'},revokePublication:{table:'publications',action:'publish'}};

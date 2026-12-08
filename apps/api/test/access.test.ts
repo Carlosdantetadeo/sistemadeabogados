@@ -231,7 +231,7 @@ test('withdrawing access cuts saved downloads, in-flight reports and search, whi
 // management grants global consultation and access management without economic grants; demotion
 // keeps only compatible current grants; suspension removes all access; the last superadmin cannot
 // be removed without a replacement. Every profile change ends the account's open sessions.
-// Not covered: the exceptional support access with two approvals has no implementation yet.
+// The exceptional support access with two custodian approvals is covered in support-access.test.ts.
 test('profile changes rewrite scope without economic grants, suspension removes access, last superadmin is protected (A08, R01 R16 R17)',async()=>{
  const x=await setup();try{
   const e1=await seedCase(x),e2=await seedCase(x);
