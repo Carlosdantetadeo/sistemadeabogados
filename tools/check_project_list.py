@@ -46,9 +46,9 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Siguiente',exact=True).click()
     assert page.locator('.project-table tbody tr').count()==7
     assert '26–32 de 32' in page.locator('.pagination').inner_text()
-    page.get_by_role('button',name='Abrir asunto Proyecto de volumen 26',exact=True).click()
+    page.get_by_role('button',name='Abrir caso Proyecto de volumen 26',exact=True).click()
     assert page.locator('h1').inner_text()=='Proyecto de volumen 26'
-    page.get_by_role('button',name='← Volver a asuntos',exact=True).click()
+    page.get_by_role('button',name='← Volver a casos',exact=True).click()
     assert 'Página 2 de 2' in page.locator('.pagination').inner_text()
     page.locator('#project-query').fill('volumen 3')
     assert page.locator('.project-table tbody tr').count()==3
@@ -61,7 +61,7 @@ with sync_playwright() as p:
     page.select_option('#role-select','lawyer')
     page.evaluate("go('proyectos')")
     assert page.locator('#project-query').input_value()==''
-    assert '27 asuntos encontrados' in page.locator('#project-result-count').inner_text()
+    assert '27 casos encontrados' in page.locator('#project-result-count').inner_text()
     assert 'Cliente reservado' not in page.locator('#project-client').inner_text()
     page.evaluate("openProject('PR-032')")
     assert page.locator('h1').inner_text()=='Contenido no disponible'

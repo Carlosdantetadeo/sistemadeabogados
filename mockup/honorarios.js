@@ -64,10 +64,6 @@ function clientFeeStrip(name){
   if(!ts.length)return `<div class="client-fees">${note('Sin honorarios pactados en sus expedientes.')}</div>`;
   return `<div class="client-fees">${ts.map(t=>`<div class="client-fee-row"><span class="client-fee-cur">${t.cur}</span><div><small>Pactado</small>${money(t.pact,t.cur)}${t.draftAmt?`<small>+ ${money(t.draftAmt,t.cur)} en borrador</small>`:''}</div><div><small>Cobrado</small>${money(t.received,t.cur)}</div><div><small>Por cobrar</small>${money(t.balance,t.cur)}</div><div><small>Vencido</small><span class="${t.overdue?'neg':''}">${money(t.overdue,t.cur)}</span></div></div>`).join('')}<div class="tags">${ts.some(t=>t.overdue)?tag('Cuotas vencidas','red'):''}${ts.reduce((a,t)=>a+t.pending,0)?tag(ts.reduce((a,t)=>a+t.pending,0)+' bono(s) por aprobar','gold'):''}${ts.reduce((a,t)=>a+t.drafts,0)?tag(ts.reduce((a,t)=>a+t.drafts,0)+' honorario(s) en borrador','gold'):''}</div></div>`;
 }
-function clientItem(name){
-  const cs=visible().filter(c=>c.client===name),ps=new Set(cs.map(c=>c.project)),showFees=cs.some(econ);
-  return `<article class="list-item client-item"><div class="grow"><button class="link-button client-name" onclick="openClient(${jsArg(name)})">${esc(name)}</button><small>${esc(db.clientInfo?.[name]?.type||'Persona')} · ${[...ps].filter(id=>db.projects.find(p=>p.id===id)?.kind==='Personal').length} asunto(s) personal(es) · ${[...ps].filter(id=>db.projects.find(p=>p.id===id)?.kind==='Empresarial').length} empresarial(es) · ${cs.length} expediente(s)</small>${showFees?clientFeeStrip(name):''}</div><div class="actions">${btn('Abrir ficha',`openClient(${jsArg(name)})`)}${showFees?btn('Ver honorarios',`clientFeesModal(${jsArg(name)})`,true):''}${btn('Ver expedientes',`clientGo(${jsArg(name)},'expedientes')`,true)}${btn('Ver asuntos',`clientGo(${jsArg(name)},'proyectos')`,true)}</div></article>`;
-}
 function clientFeesModal(name){
   const cases=db.cases.filter(c=>c.client===name&&econ(c));
   const rows=cases.map(c=>{const f=feeOf(c.id);if(!f)return `<div class="list-item"><div class="grow"><b>${c.id} · ${esc(c.name)}</b><small>Sin honorario pactado. Cada expediente tiene el suyo.</small></div>${btn('Pactar',`closeModal();calOpen('${c.id}','honorarios')`,true)}</div>`;
@@ -76,7 +72,7 @@ function clientFeesModal(name){
   const totals=clientFeeTotals(name).map(t=>`<div class="client-fee-row"><span class="client-fee-cur">${t.cur}</span><div><small>Pactado</small>${money(t.pact,t.cur)}${t.draftAmt?`<small>+ ${money(t.draftAmt,t.cur)} en borrador</small>`:''}</div><div><small>Cobrado</small>${money(t.received,t.cur)}</div><div><small>Por cobrar</small>${money(t.balance,t.cur)}</div><div><small>Vencido</small><span class="${t.overdue?'neg':''}">${money(t.overdue,t.cur)}</span></div></div>`).join('');
   modal('Honorarios · '+esc(name),`<div class="client-fees">${totals||note('Sin honorarios pactados.')}</div>`+rows+note('Totales por moneda, sin tipo de cambio. El cliente no ve esta información.')+`<div class="actions">${btn('Ver en resumen financiero',`closeModal();sumFilter={client:${jsArg(name)},caseId:'Todos',from:'',to:''};go('resumen')`,true)}</div>`,()=>closeModal());
 }
-// Desde Clientes se llega a los expedientes o asuntos de ESE cliente, no a la lista general.
+// Desde Clientes se llega a los expedientes o casos de ESE cliente, no a la lista general.
 function clientGo(name,target){
   if(target==='expedientes')Object.assign(caseListState,{role,q:'',status:'',project:'',lawyer:'',client:name,page:1,expanded:true});
   else Object.assign(projectListState,{role,query:'',client:name,lawyer:'',status:'',sort:'code',page:1});

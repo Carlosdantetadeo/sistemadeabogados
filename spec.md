@@ -165,7 +165,7 @@ Se mide la restauración completa en entorno aislado y se verifican hashes de un
 
 ### R15 Proyectos y encargos
 
-En la interfaz el proyecto se llama **asunto** (ver aclaraciones). Cada asunto es de tipo personal o empresarial; el empresarial indica la empresa del cliente. La ficha del cliente muestra sus asuntos agrupados por tipo y empresa, con sus expedientes y, para perfiles con acceso económico, sus honorarios.
+En la interfaz el proyecto se llama **caso** (ver aclaraciones). Cada caso es de tipo personal o empresarial; el empresarial indica la empresa del cliente. La ficha del cliente muestra sus casos agrupados por tipo y empresa, con sus expedientes y, para perfiles con acceso económico, sus honorarios.
 
 El proyecto registra código, cliente principal, nombre, descripción, tipo (personal o empresarial), empresa cuando es empresarial, materia general, estado, socio responsable y abogado líder. Para activarse requiere resolución de revisión de conflictos y funciones asignadas. Proyectos abre un listado resumido, separado de la ficha de cada proyecto. Gerente y superadministrador ven todos los proyectos del estudio; abogados y asistentes ven los proyectos donde tienen al menos un expediente asignado vigente. Un borrador creado por el propio usuario puede mostrarse antes del primer expediente, identificado como borrador y sin ampliar acceso a otros asuntos. Clientes ven solo proyectos con expedientes habilitados para su portal. Ser socio o líder no concede por sí solo acceso a otros expedientes.
 
