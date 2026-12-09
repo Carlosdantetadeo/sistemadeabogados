@@ -11,6 +11,16 @@ const staffOptions = (xs: StaffView[], empty: string) => xs.length
   ? xs.map(s => <option key={s.id} value={s.id}>{s.name}</option>)
   : <option value="">{empty}</option>;
 
+/** Personal del estudio para elegir equipos; si el directorio no cargó, incluye al menos la cuenta actual y avisa. */
+function useStaff() {
+  const {staff, staffError, reloadStaff, me} = useSession();
+  const list = me && me.user.role !== 'client' && !staff.some(s => s.id === me.user.id) ? [...staff, {id: me.user.id, name: me.user.name, role: me.user.role as StaffView['role']}] : staff;
+  const notice = staff.length === 0
+    ? <div className="note staff-error" role="alert">No se pudo cargar el personal del estudio{staffError ? `: ${staffError}` : '.'} <button type="button" className="link-button" onClick={reloadStaff}>Reintentar</button></div>
+    : null;
+  return {staff: list, notice};
+}
+
 // ---------- Cliente ----------
 export function ClientDialog({open, onClose, onSaved, client}: { open: boolean; onClose: () => void; onSaved: (c: ClientView) => void; client?: ClientView }) {
   return <FormDialog title={client ? 'Editar cliente' : 'Registrar cliente'} open={open} onClose={onClose} submitLabel={client ? 'Guardar cambios' : 'Registrar'} onSubmit={async f => {
@@ -35,7 +45,8 @@ export function ClientDialog({open, onClose, onSaved, client}: { open: boolean; 
 
 // ---------- Caso ----------
 export function ProjectDialog({open, onClose, onSaved, project, clientId, kind}: { open: boolean; onClose: () => void; onSaved: (p: ProjectView) => void; project?: ProjectView; clientId?: string; kind?: 'personal' | 'business' }) {
-  const {me, staff} = useSession();
+  const {me} = useSession();
+  const {staff, notice: staffNotice} = useStaff();
   const direction = isDirection(me?.user.role);
   const clients = useLoad(s => open && !project ? all<ClientLookup>('/clients/lookup', 20, s) : Promise.resolve([] as ClientLookup[]), [open, project]);
   const [selKind, setSelKind] = useState(project?.kind ?? kind ?? 'personal');
@@ -69,6 +80,7 @@ export function ProjectDialog({open, onClose, onSaved, project, clientId, kind}:
       <Select label="Materia" name="matter" defaultValue={project?.matter ?? ''}><option value="">Sin materia</option>{matterOptions.map(m => <option key={m}>{m}</option>)}</Select>
     </div>
     {selKind === 'business' && <Field label="Empresa" name="companyName" required defaultValue={project?.companyName} maxLength={200} />}
+    {staffNotice}
     <div className="form-grid">
       <Select label="Socio responsable" name="partnerId" defaultValue={project?.partnerId ?? (direction ? me?.user.id : '')} required>{staffOptions(partners, 'Sin gerentes activos')}</Select>
       <Select label="Abogado líder" name="leadId" defaultValue={project?.leadId ?? (me?.user.role === 'lawyer' ? me.user.id : '')} required>{staffOptions(leads, 'Sin abogados activos')}</Select>
@@ -79,7 +91,8 @@ export function ProjectDialog({open, onClose, onSaved, project, clientId, kind}:
 
 // ---------- Expediente ----------
 export function CaseDialog({open, onClose, onSaved, projectId}: { open: boolean; onClose: () => void; onSaved: (c: CaseView) => void; projectId?: string }) {
-  const {staff, me} = useSession();
+  const {me} = useSession();
+  const {staff, notice: staffNotice} = useStaff();
   const projects = useLoad(s => open ? all<ProjectView>('/projects?status=active&sort=name', 20, s) : Promise.resolve([] as ProjectView[]), [open]);
   const lawyers = staff.filter(s => s.role === 'lawyer'), support = staff.filter(s => s.role === 'lawyer' || s.role === 'assistant');
   const [selProject, setSelProject] = useState(projectId ?? '');
@@ -112,6 +125,7 @@ export function CaseDialog({open, onClose, onSaved, projectId}: { open: boolean;
       <Field label="Próxima acción" name="nextAction" maxLength={200} />
     </div>
     <h3 className="form-section">Equipo inicial</h3>
+    {staffNotice}
     <div className="form-grid three">
       <Select label="Responsable legal" name="responsibleId" defaultValue={me?.user.role === 'lawyer' ? me.user.id : ''} required><option value="">Elige</option>{staffOptions(lawyers, 'Sin abogados')}</Select>
       <Select label="Seguimiento" name="followupId" defaultValue="" required><option value="">Elige</option>{staffOptions(support, 'Sin personal')}</Select>

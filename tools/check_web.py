@@ -13,6 +13,16 @@ API_PORT, WEB_PORT = 3100, 4173
 WEB = f'http://127.0.0.1:{WEB_PORT}'
 NPX = 'npx.cmd' if os.name == 'nt' else 'npx'
 
+
+def assert_aligned(dlg, name):
+    """Los controles de una misma fila de .form-grid empiezan a la misma altura y tienen el mismo alto."""
+    rows = dlg.evaluate("""d => [...d.querySelectorAll('.form-grid')].map(g => [...g.children].map(f => { const c = f.querySelector('input,select,textarea'); if (!c) return null; const r = c.getBoundingClientRect(), l = f.querySelector('label').getBoundingClientRect(); return [Math.round(f.getBoundingClientRect().top), Math.round(r.top), Math.round(r.height), Math.round(l.top)]; }).filter(Boolean))""")
+    for grid in rows:
+        byrow = {}
+        for top, ctop, h, ltop in grid: byrow.setdefault(top, []).append((ctop, h, ltop))
+        for items in byrow.values():
+            assert len({c for c, _, _ in items}) == 1 and len({h for _, h, _ in items}) == 1 and len({l for _, _, l in items}) == 1, f'{name}: campos desalineados {items}'
+
 def start(cmd, cwd, env=None):
     return subprocess.Popen(cmd, cwd=cwd, env={**os.environ, **(env or {})}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
 
@@ -105,6 +115,7 @@ try:
         expect(dlg.get_by_label('Tipo de caso', exact=True)).to_have_value('business')
         dlg.get_by_label('Nombre del caso', exact=True).fill('Contrato de distribución'); dlg.get_by_label('Empresa', exact=True).fill('')
         dlg.get_by_label('Materia', exact=True).select_option('Comercial'); dlg.get_by_label('Abogado líder', exact=True).select_option(label='Lucía Torres')
+        assert_aligned(dlg, 'Nuevo caso'); dlg.screenshot(path=str(ROOT / 'apps/web/screenshots/form-caso.png'))
         dlg.get_by_role('button', name='Crear caso').click()
         assert dlg.get_by_label('Empresa', exact=True).evaluate('e => !e.validity.valid')  # el navegador exige la empresa
         dlg.get_by_label('Empresa', exact=True).fill('Comercial Andina SAC'); dlg.get_by_role('button', name='Crear caso').click()
@@ -123,6 +134,7 @@ try:
         dlg.get_by_label('Etapa', exact=True).fill('Postulatoria'); dlg.get_by_label('Próxima acción', exact=True).fill('Presentar demanda')
         dlg.get_by_label('Responsable legal', exact=True).select_option(label='Lucía Torres')
         dlg.get_by_label('Seguimiento', exact=True).select_option(label='Paola Díaz'); dlg.get_by_label('Suplente', exact=True).select_option(label='Paola Díaz')
+        assert_aligned(dlg, 'Nuevo expediente'); dlg.screenshot(path=str(ROOT / 'apps/web/screenshots/form-expediente.png'))
         dlg.get_by_role('button', name='Crear expediente').click()
         expect(dlg.get_by_role('alert')).to_have_text('Seguimiento y suplente deben ser personas distintas.')
         dlg.get_by_label('Suplente', exact=True).select_option(label='Diego Paredes'); dlg.get_by_role('button', name='Crear expediente').click()
@@ -194,6 +206,7 @@ try:
         dlg = page.locator('dialog[open]')
         dlg.get_by_label('Nombre del caso', exact=True).fill('Divorcio de mutuo acuerdo'); dlg.get_by_role('button', name='+ Registrar un cliente nuevo').click()
         dlg.get_by_label('Nombre o razón social del cliente', exact=True).fill('Rosa Pérez'); dlg.get_by_label('Abogado líder', exact=True).select_option(label='Lucía Torres')
+        assert_aligned(dlg, 'Nuevo caso'); dlg.screenshot(path=str(ROOT / 'apps/web/screenshots/form-caso.png'))
         dlg.get_by_role('button', name='Crear caso').click()
         expect(page.get_by_role('heading', name='Divorcio de mutuo acuerdo')).to_be_visible()
         expect(page.locator('.meta-grid')).to_contain_text('Personal')

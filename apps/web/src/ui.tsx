@@ -92,14 +92,20 @@ export function FormDialog({title, open, onClose, onSubmit, submitLabel = 'Guard
 /** Error de validación del formulario que se muestra en el diálogo. */
 export const invalid = (msg: string): never => { throw new Error(msg); };
 
-export const Field = ({label, name, type = 'text', defaultValue, required, hint, ...rest}: { label: string; name: string; type?: string; defaultValue?: string; required?: boolean; hint?: string } & Record<string, unknown>) =>
-  <label>{label}{hint && <small className="hint">{hint}</small>}<input name={name} type={type} defaultValue={defaultValue} required={required} {...rest} /></label>;
+/** Campo de texto con la misma estructura que Select (etiqueta arriba, control a todo el ancho) para que los formularios queden alineados. */
+export function Field({label, name, type = 'text', defaultValue, required, hint, className = '', ...rest}: { label: string; name: string; type?: string; defaultValue?: string; required?: boolean; hint?: string; className?: string } & Record<string, unknown>) {
+  const id = useId();
+  return <div className={'field ' + className}><label htmlFor={id}>{label}</label>{hint && <small className="hint">{hint}</small>}<input id={id} name={name} type={type} defaultValue={defaultValue} required={required} {...rest} /></div>;
+}
 /** Desplegable con etiqueta asociada por id: el nombre accesible es solo la etiqueta, sin la opción elegida. */
 export function Select({label, className = '', children, ...rest}: { label: ReactNode; className?: string; children: ReactNode } & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId();
   return <div className={'field ' + className}><label htmlFor={id}>{label}</label><select id={id} {...rest}>{children}</select></div>;
 }
-export const Reason = ({label = 'Motivo'}: { label?: string }) => <label>{label}<textarea name="reason" required minLength={5} maxLength={500} /></label>;
+export function Reason({label = 'Motivo'}: { label?: string }) {
+  const id = useId();
+  return <div className="field"><label htmlFor={id}>{label}</label><textarea id={id} name="reason" required minLength={5} maxLength={500} /></div>;
+}
 
 export function Pager({page, pages, total, onPage, unit}: { page: number; pages: number; total: number; onPage: (p: number) => void; unit: string }) {
   if (total === 0) return null;

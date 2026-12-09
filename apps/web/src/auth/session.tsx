@@ -12,6 +12,8 @@ interface SessionState {
   logout: () => Promise<void>;
   /** Directorio del personal interno (nombre y perfil), cargado una vez por sesión. */
   staff: StaffView[];
+  staffError: string;
+  reloadStaff: () => void;
   staffName: (id?: string) => string;
 }
 const Ctx = createContext<SessionState | null>(null);
@@ -21,15 +23,21 @@ export function SessionProvider({children}: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [staff, setStaff] = useState<StaffView[]>([]);
+  const [staffError, setStaffError] = useState('');
+  const loadStaff = useCallback(() => {
+    setStaffError('');
+    all<StaffView>('/staff').then(xs => { setStaff(xs); if (!xs.length) setStaffError('El directorio del personal llegó vacío.'); })
+      .catch(e => { setStaff([]); setStaffError((e as Error).message || 'Error desconocido'); });
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
       const s = await api.get<SessionView>('/me');
       setMe(s); setNotice('');
-      if (s.user.role !== 'client') all<StaffView>('/staff').then(setStaff).catch(() => setStaff([]));
+      if (s.user.role !== 'client') loadStaff();
     } catch { setMe(null); }
     finally { setLoading(false); }
-  }, []);
+  }, [loadStaff]);
 
   const logout = useCallback(async () => {
     try { await request('/auth/logout', {method: 'POST'}); } catch { /* la sesión puede haber caducado ya */ }
@@ -40,9 +48,9 @@ export function SessionProvider({children}: { children: ReactNode }) {
   useEffect(() => onSessionExpired(() => { setMe(prev => { if (prev) setNotice('Tu sesión terminó por inactividad o fue cerrada. Vuelve a entrar.'); return null; }); }), []);
 
   const value = useMemo<SessionState>(() => ({
-    me, loading, notice, refresh, logout, staff,
+    me, loading, notice, refresh, logout, staff, staffError, reloadStaff: loadStaff,
     staffName: (id?: string) => !id ? '—' : staff.find(s => s.id === id)?.name ?? (me?.user.id === id ? me.user.name : 'Cuenta sin acceso al directorio'),
-  }), [me, loading, notice, refresh, logout, staff]);
+  }), [me, loading, notice, refresh, logout, staff, staffError, loadStaff]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
