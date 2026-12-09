@@ -27,7 +27,7 @@ export class Worker {
     if(days<=0||business(today)&&[1,2,5].includes(days)||d.status==='pending_verification'&&business(today)&&distance(registered,today)>=1)await insert('deadline_alert',d.id,d.case_id,`deadline:${d.id}:${d.revision_id}:${today}`);
    }
    const mailboxes=(await this.db.query('SELECT * FROM mailboxes WHERE firm_id=$1',[cal.firm_id])).rows;
-   for(const m of mailboxes){const time=new Intl.DateTimeFormat('en-GB',{timeZone:m.data.timezone,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());if(business(today)&&time>=m.data.checkTime&&!await one(this.db,'SELECT 1 FROM daily_checks WHERE mailbox_id=$1 AND date=$2',[m.id,today]))await insert('coverage_alert',m.id,null,`mailbox:${m.id}:${today}`,{recipientIds:[m.backup_id,m.supervisor_id]});}
+   for(const m of mailboxes){const time=new Intl.DateTimeFormat('en-GB',{timeZone:m.data.timezone,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());if(business(today)&&time>=m.data.checkTime&&!await one(this.db,'SELECT 1 FROM daily_checks WHERE mailbox_id=$1 AND date=$2',[m.id,today]))await insert('coverage_alert',m.id,null,`mailbox:${m.id}:${today}`,{recipientIds:[m.backup_id,m.supervisor_id].filter(Boolean).length?[m.backup_id,m.supervisor_id].filter(Boolean):undefined});}
   }return {scheduled:count};
  }
  async runOnce(){

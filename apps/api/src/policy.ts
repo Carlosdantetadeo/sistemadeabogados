@@ -4,8 +4,8 @@ import {missing,requireThat} from './errors.js';
 export type User={id:string;firm_id:string;person_id:string;role:string;active:boolean;name:string;email:string;version:number;session_version:number};
 export const direction=(u:User)=>u.role==='manager'||u.role==='superadmin';
 export const maximum:Record<string,string[]>={
-  superadmin:['read','download','edit','activity','upload','tasks','propose_deadline','publish','audit','manage_access','economic','delete_document','create'],
-  manager:['read','download','edit','activity','upload','tasks','propose_deadline','publish','audit','manage_access','economic','create'],
+  superadmin:['read','download','edit','activity','upload','tasks','propose_deadline','verify_deadline','publish','audit','manage_access','economic','delete_document','create'],
+  manager:['read','download','edit','activity','upload','tasks','propose_deadline','verify_deadline','publish','audit','manage_access','economic','create'],
   lawyer:['read','download','edit','activity','upload','tasks','propose_deadline','verify_deadline','publish','audit','create'],
   assistant:['read','download','upload','tasks','propose_deadline','audit'],client:['read','download']};
 /** Roles que pueden llevar un caso o un expediente (abogado líder, responsable legal). */

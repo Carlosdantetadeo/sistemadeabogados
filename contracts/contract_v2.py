@@ -31,6 +31,7 @@ SC={
  'ClientInput':obj({'name':S,'type':enum('person','company'),'documentType':S,'documentNumber':S,'email':S,'phone':S},['name','type']),
  'ClientView':obj({'id':ID,'name':S,'type':enum('person','company'),'archived':BOOL,'version':VER},['id','name','type','archived','version']),
  'ClientLookupView':obj({'id':ID,'name':S},['id','name']),
+ 'AgendaItem':obj({'kind':enum('task','hearing','deadline'),'id':ID,'caseId':ID,'caseCode':S,'caseTitle':S,'title':S,'date':DATE,'time':S,'timezone':S,'status':S,'assigneeId':ID,'priority':S,'overdue':BOOL},['kind','id','caseId','caseCode','caseTitle','title','date','overdue']),
  'StaffView':obj({'id':ID,'name':S,'role':enum('manager','superadmin','lawyer','assistant')},['id','name','role']),
  'ProjectInput':obj({'clientId':ID,'name':S,'description':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'partnerId':ID,'leadId':ID},['clientId','name','leadId']),
  'ProjectView':obj({'id':ID,'code':S,'name':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'clientId':ID,'clientName':S,'leadId':ID,'leadName':S,'partnerId':ID,'status':enum('draft','active','suspended','closed'),'version':VER},['id','code','name','kind','clientName','leadName','status','version']),
@@ -100,6 +101,17 @@ SC={
  'HealthView':obj({'backupStatus':S,'restorationTestStatus':S,'queueStatus':S,'mailStatus':S,'scannerStatus':S},['backupStatus','restorationTestStatus','queueStatus','mailStatus','scannerStatus']),
  'AppCapabilities':obj({'privateOfflineData':{'type':'boolean','enum':[False]},'aiEnabled':BOOL,'timezone':S,'currency':S},['privateOfflineData','aiEnabled','timezone','currency']),
 }
+# Estudio pequeño (R18 R19): soporte, suplente y verificación por un segundo profesional son opcionales.
+SC['NoticeInput']['required']=['source','receivedAt','title']
+SC['DeadlineInput']['properties']['requestVerification']=BOOL
+SC['DeadlineInput']['required']=['title','dueOn','basis','responsibleId']
+SC['MailboxInput']['required']=['alias','holderId','responsibleId','calendarId','checkTime','timezone']
+SC['NoticeView']['properties']['title']=S
+SC['DeadlineView']['properties'].update({'responsibleId':ID,'backupId':ID,'basis':S,'cutoffTime':S,'filedAt':S})
+SC['ActivityView']['properties'].update({'type':S,'nextAction':S})
+SC['TaskView']['properties']['priority']=enum('low','normal','high')
+SC['MailboxView']['required']=['id','alias','responsibleId','checkTime','timezone','version']
+SC['MailboxView']['properties'].update({'holderId':ID,'supervisorId':ID,'lastCheckOn':DATE,'lastNoticeCount':{'type':'integer','minimum':0}})
 for name in ['Client','Project','Activity','Cost','Deadline']:
     SC[name+'Update']=obj({**SC[name+'Input']['properties'],'reason':S,'version':VER},['reason','version'])
 SC['CaseUpdate']=obj({'title':S,'authority':S,'matter':S,'stage':S,'nextAction':S,'reason':S,'version':VER},['reason','version'])
@@ -153,6 +165,8 @@ def build():
     endpoint('/app/capabilities','get','getCapabilities','Capacidades de la web/PWA','R11 R12','No devuelve datos privados para trabajar sin conexión.',out='AppCapabilities')
     endpoint('/admin/health','get','getHealth','Estado de servicios y restauración','R01 R14','Solo superadmin; sin contenido de expedientes, credenciales ni importes.',out='HealthView')
     endpoint('/users','get','listUsers','Cuentas del estudio','R01','Solo superadmin.',out='UserView',page=True)
+    op=endpoint('/agenda','get','listAgenda','Agenda del personal','R06 R18','Solo personal interno. Tareas abiertas, audiencias y plazos vigentes de expedientes autorizados entre from y to (máx. 92 días), más tareas y plazos vencidos sin resolver. mine=true limita tareas y plazos a los propios.',out='AgendaItem',page=True)
+    for key,schema in [('from',DATE),('to',DATE),('mine',enum('true','false'))]:op['parameters'].append({'name':key,'in':'query','schema':schema})
     endpoint('/staff','get','listStaff','Directorio del personal','R01 R05','Solo personal interno. Nombre y perfil de cuentas internas activas, para elegir equipo y mostrar responsables; sin correo, clientes ni accesos.',out='StaffView',page=True)
     endpoint('/users/invitations','post','createInvitation','Invitar una cuenta','R01','Solo superadmin; invitación de un uso, con caducidad, sin accesos a expedientes.',body='UserInput',out='InvitationView')
     endpoint('/users/{id}','patch','updateUser','Perfil y actividad','R01 R16 R17','Solo superadmin. Custodio solo para gerente/superadmin. Proteger último superadmin; cambio de perfil recalcula alcance, invalida sesiones y permisos incompatibles. Suspensión inmediata abre incidencias de cobertura.',body='UserUpdate',out='UserView')

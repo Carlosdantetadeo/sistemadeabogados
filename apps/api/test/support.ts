@@ -29,6 +29,7 @@ export async function setup(){
  await db.engine.exec(await readFile(new URL('../migrations/005_support_access.sql',import.meta.url),'utf8'));
  await db.engine.exec(await readFile(new URL('../migrations/006_case_kind.sql',import.meta.url),'utf8'));
  await db.engine.exec(await readFile(new URL('../migrations/007_simple_team.sql',import.meta.url),'utf8'));
+ await db.engine.exec(await readFile(new URL('../migrations/008_simple_deadlines.sql',import.meta.url),'utf8'));
  const firm=randomUUID();await db.query('INSERT INTO firms(id,name) VALUES($1,$2)',[firm,'Test firm']);
  const users:Record<string,User>={};
  for(const [name,role] of [['admin','superadmin'],['manager','manager'],['lawyer','lawyer'],['otherLawyer','lawyer'],['assistant','assistant'],['client','client']]){

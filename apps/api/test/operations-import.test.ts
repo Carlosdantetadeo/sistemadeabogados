@@ -9,7 +9,7 @@ test('deadline proposals require independent identity, live source and filing ev
  const {caseId}=await seedCase(x),doc=await seedDocument(x,caseId);
  const notice=await api(x,'post',`/cases/${caseId}/notices`,'assistant').send({source:'Casilla revisada',receivedAt:'2026-10-31T10:00:00-05:00',supportVersionId:doc.ver,title:'Resolución'}).expect(201);
  const deadline=await api(x,'post',`/notices/${notice.body.id}/deadlines`,'assistant').send({title:'Subsanar',dueOn:'2026-11-05',basis:'Resolución de prueba',supportVersionId:doc.ver,supportPage:1,responsibleId:x.users.lawyer.id,backupId:x.users.otherLawyer.id}).expect(201);
- await api(x,'post',`/deadlines/${deadline.body.id}/verify`,'manager','manager-cannot-verify1').send({revisionId:deadline.body.revisionId,decision:'verify',reason:'Verificación inválida',version:1}).expect(403);
+ await api(x,'post',`/deadlines/${deadline.body.id}/verify`,'assistant','assistant-cannot-verify').send({revisionId:deadline.body.revisionId,decision:'verify',reason:'Verificación inválida',version:1}).expect(403);
  const verified=await api(x,'post',`/deadlines/${deadline.body.id}/verify`,'lawyer','lawyer-verification-01').send({revisionId:deadline.body.revisionId,decision:'verify',reason:'Revisión independiente',version:1}).expect(200);assert.equal(verified.body.status,'active');
  await api(x,'post',`/deadlines/${deadline.body.id}/transitions`,'assistant','filing-no-evidence-01').send({status:'filed',version:2}).expect(422);
  await api(x,'post',`/deadlines/${deadline.body.id}/transitions`,'assistant','filing-with-evidence1').send({status:'filed',filedAt:'2026-11-04T15:00:00-05:00',receiptReference:'CARGO-TEST',version:2}).expect(200);
@@ -75,8 +75,8 @@ test('deadline verification needs another person, not another account of the reg
   const verify=(over={})=>({revisionId:proposed.revisionId,decision:'verify',reason:'Revisión del soporte',version:proposed.version,...over});
   await api(x,'post',`/deadlines/${proposed.id}/verify`,'assistant','a18-assistant-verify-01').send(verify()).expect(403);
 
-  // A lawyer proposes a second deadline; a second account of the same person cannot verify it.
-  const own=(await api(x,'post',`/notices/${notice.id}/deadlines`,'lawyer').send(deadlineBody({title:'Ofrecer pruebas'})).expect(201)).body;
+  // A lawyer asks for a second review of a deadline; a second account of the same person cannot verify it.
+  const own=(await api(x,'post',`/notices/${notice.id}/deadlines`,'lawyer').send(deadlineBody({title:'Ofrecer pruebas',requestVerification:true})).expect(201)).body;
   const twin=randomUUID();
   await x.db.query('INSERT INTO users(id,firm_id,person_id,email,name,role) VALUES($1,$2,$3,$4,$5,$6)',[twin,x.firm,x.users.lawyer.person_id,'lawyer.twin@example.test','Lawyer twin','lawyer']);
   await initialGrant(x.db,x.users.admin,caseId,twin,maximum.lawyer,'Segunda cuenta de la misma persona');
