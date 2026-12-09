@@ -22,6 +22,7 @@
   - Abogado líder del caso y responsable legal del expediente: abogado, gerente o superadministrador.
   - El abogado líder opera todos los expedientes de su caso sin concesiones individuales (lectura, edición, actuaciones, tareas, etc.), sin economía, gestión de accesos ni borrado de documentos. Al cambiar el líder, el anterior pierde ese acceso.
   - Expediente: solo el responsable es obligatorio. Seguimiento y suplente son opcionales (migración `007_simple_team.sql`) y, si se indican, distintos. Igual en transferencias e importación.
+- **2026-12-09 · Estado del caso sin fricción (R02, R15).** Aprobado por el usuario: el motivo al cambiar estado o editar un caso es opcional; la revisión de conflictos solo exige confirmar la revisión, y el detalle es obligatorio solo si hubo coincidencia resuelta. Activación también desde la lista de casos.
 
 ## Publicación y comprobación remota · 2026-11-04
 

@@ -15999,7 +15999,6 @@
         },
         "required": [
           "result",
-          "reason",
           "version"
         ]
       },
@@ -18757,7 +18756,6 @@
           }
         },
         "required": [
-          "reason",
           "version"
         ]
       },

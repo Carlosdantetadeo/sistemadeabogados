@@ -38,3 +38,15 @@ test('el abogado líder trabaja todos los expedientes de su caso sin permisos in
   await api(x,'get','/cases/'+c.id,'otherLawyer').expect(404);
  } finally {await x.close();}
 });
+test('estado del caso sin fricción: revisión sin coincidencias y cambios de estado sin motivo; coincidencia resuelta exige explicación (R02 R15)',async()=>{
+ const x=await setup();try{
+  const client=(await api(x,'post','/clients').send({name:'Luis Rojas',type:'person'}).expect(201)).body;
+  let p=(await api(x,'post','/projects').send({clientId:client.id,name:'Alimentos',kind:'personal',leadId:x.users.lawyer.id}).expect(201)).body;
+  const bad=await api(x,'post','/projects/'+p.id+'/conflict-reviews').send({result:'resolved',version:p.version}).expect(422);assert.equal(bad.body.code,'REASON_REQUIRED');
+  await api(x,'post','/projects/'+p.id+'/conflict-reviews').send({result:'clear',version:p.version}).expect(201);
+  p=(await api(x,'get','/projects/'+p.id).expect(200)).body;
+  p=(await api(x,'patch','/projects/'+p.id).send({status:'active',version:p.version}).expect(200)).body;assert.equal(p.status,'active');
+  p=(await api(x,'patch','/projects/'+p.id).send({status:'suspended',version:p.version}).expect(200)).body;assert.equal(p.status,'suspended');
+  const review=await x.db.query('SELECT reason FROM conflict_reviews WHERE project_id=$1',[p.id]);assert.equal(review.rows[0].reason,'Sin coincidencias');
+ } finally {await x.close();}
+});

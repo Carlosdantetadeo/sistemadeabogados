@@ -5,7 +5,7 @@ import type {CaseView, ProjectPage, ProjectView} from '../api/types';
 import {useSession} from '../auth/session';
 import {CaseDialog, ProjectDialog} from '../forms';
 import {isDirection, kindLabel, projectStatusLabel} from '../labels';
-import {Async, Button, Card, Empty, FormDialog, Note, Page, Pager, Reason, Tag, useLoad, useToast, Select} from '../ui';
+import {Async, Button, Card, Empty, FormDialog, Note, Page, Pager, Reason, Tag, invalid, useLoad, useToast, Select} from '../ui';
 import {CaseStatusTag, KindTag, ProjectStatusTag} from './Clients';
 
 const PER_PAGE = 25;
@@ -25,6 +25,7 @@ export function ProjectsPage() {
     return {items: rest, filters: first.allowedFilters, total: first.totalAuthorized};
   }, [f.q, f.kind, f.status, f.clientId, f.leadId, f.sort]);
   const [creating, setCreating] = useState(false);
+  const [activating, setActivating] = useState<ProjectView | null>(null);
   const canCreate = isDirection(me?.user.role) || me?.user.role === 'lawyer';
   const active = (['kind', 'status', 'clientId', 'leadId'] as const).filter(k => f[k]).length + (f.q ? 1 : 0);
 
@@ -53,14 +54,38 @@ export function ProjectsPage() {
               <td data-label="Cliente">{isDirection(me?.user.role) || me?.user.role !== 'client' ? <Link to={'/clientes/' + x.clientId}>{x.clientName}</Link> : x.clientName}</td>
               <td data-label="Abogado líder">{x.leadName}</td>
               <td data-label="Estado"><ProjectStatusTag status={x.status} /></td>
-              <td data-label="Acción"><Button secondary label={'Abrir caso ' + x.name} onClick={() => navigate('/casos/' + x.id)}>Abrir →</Button></td>
+              <td data-label="Acción"><div className="actions">{isDirection(me?.user.role) && x.status === 'draft' && <Button label={'Activar caso ' + x.name} onClick={() => setActivating(x)}>Activar</Button>}<Button secondary label={'Abrir caso ' + x.name} onClick={() => navigate('/casos/' + x.id)}>Abrir →</Button></div></td>
             </tr>)}</tbody></table>
           <Pager page={p} pages={pages} total={items.length} unit="casos · 25 por página" onPage={n => { const q2 = new URLSearchParams(params); q2.set('page', String(n)); setParams(q2); }} />
         </> : <Empty title={active ? 'No hay casos que coincidan' : 'Aún no hay casos'}>{active ? 'Prueba otros filtros o límpialos.' : canCreate ? 'Crea el primero con «Nuevo caso».' : 'Verás aquí los casos de tus expedientes asignados.'}</Empty>;
       }}</Async>
     </section>
+    {activating && <ActivateDialog project={activating} open onClose={() => setActivating(null)} onDone={() => { toast(`Caso ${activating.name} activado`); setActivating(null); data.reload(); }} />}
     <ProjectDialog open={creating} onClose={() => setCreating(false)} onSaved={x => { toast(`Caso ${x.code} creado en borrador`); navigate('/casos/' + x.id); }} />
   </Page>;
+}
+
+const statusHelp: Record<ProjectView['status'], string> = {
+  draft: 'falta la revisión de conflictos de intereses. Todavía no admite expedientes.',
+  active: 'el estudio trabaja el caso y puede abrir expedientes.',
+  suspended: 'el caso está en pausa; se conserva todo y se reactiva con «Cambiar estado».',
+  closed: 'el encargo terminó. Gerencia puede reactivarlo con «Cambiar estado».',
+};
+
+/** Revisión de conflictos y activación en un paso: basta confirmar la revisión; el detalle solo es obligatorio si hubo coincidencia. */
+export function ActivateDialog({project, open, onClose, onDone}: { project: ProjectView; open: boolean; onClose: () => void; onDone: () => void }) {
+  return <FormDialog title={'Activar «' + project.name + '»'} open={open} onClose={onClose} submitLabel="Activar caso" onSubmit={async f => {
+    const result = String(f.get('result')), reason = String(f.get('reason') ?? '').trim();
+    if (result === 'resolved' && reason.length < 5) invalid('Explica cómo se resolvió la coincidencia.');
+    await api.post(`/projects/${project.id}/conflict-reviews`, {result, reason: reason || undefined, version: project.version});
+    const fresh = await api.get<ProjectView>('/projects/' + project.id);
+    await api.patch('/projects/' + project.id, {status: 'active', version: fresh.version});
+    onDone();
+  }}>
+    <Select label="Resultado de la revisión de conflictos" name="result"><option value="clear">Sin coincidencias</option><option value="resolved">Hubo coincidencia y se resolvió</option></Select>
+    <Reason label="Detalle (obligatorio solo si hubo coincidencia)" optional />
+    <label className="check"><input type="checkbox" required />Revisé que el estudio no represente a la contraparte ni tenga otro conflicto con este cliente.</label>
+  </FormDialog>;
 }
 
 export function ProjectDetailPage() {
@@ -80,7 +105,7 @@ export function ProjectDetailPage() {
         {canEdit && <Button secondary onClick={() => setDialog('edit')}>Editar caso</Button>}
         {direction && p.status !== 'draft' && <Button secondary onClick={() => setDialog('status')}>Cambiar estado</Button>}
         <Button secondary onClick={() => navigate('/casos')}>← Casos</Button></>}>
-      {p.status === 'draft' && <Note>Este caso está en borrador: requiere la revisión de conflictos de gerencia antes de abrir expedientes.</Note>}
+      <Note><b>{projectStatusLabel[p.status]}:</b> {statusHelp[p.status]}{direction && p.status === 'draft' ? ' Usa «Revisar conflictos y activar».' : ''}{!direction ? ' Los cambios de estado los hace gerencia.' : ''}</Note>
       <Card title="Ficha del caso"><div className="meta-grid">
         <div><small>Cliente</small><Link to={'/clientes/' + p.clientId}>{p.clientName}</Link></div>
         <div><small>Tipo de caso</small><KindTag kind={p.kind} />{p.companyName && <small className="fee-sub">{p.companyName}</small>}</div>
@@ -95,24 +120,14 @@ export function ProjectDetailPage() {
       </Card>
       <ProjectDialog open={dialog === 'edit'} project={p} onClose={() => setDialog('')} onSaved={() => { toast('Caso actualizado'); data.reload(); }} />
       <CaseDialog open={dialog === 'case'} projectId={p.id} onClose={() => setDialog('')} onSaved={c => { toast(`Expediente ${c.code} creado`); navigate('/expedientes/' + c.id); }} />
-      <FormDialog title="Revisión de conflictos" open={dialog === 'activate'} onClose={() => setDialog('')} submitLabel="Registrar y activar" onSubmit={async f => {
-        const reason = String(f.get('reason')).trim();
-        await api.post(`/projects/${p.id}/conflict-reviews`, {result: f.get('result'), reason, version: p.version});
-        const fresh = await api.get<ProjectView>('/projects/' + p.id);
-        await api.patch('/projects/' + p.id, {status: 'active', reason: 'Activación tras revisión de conflictos: ' + reason, version: fresh.version});
-        toast('Caso activado'); data.reload();
-      }}>
-        <Select label="Resultado" name="result"><option value="clear">Sin coincidencias</option><option value="resolved">Coincidencia resuelta con motivo</option></Select>
-        <Reason label="Detalle de la revisión" />
-        <label className="check"><input type="checkbox" required />Revisé las coincidencias con otros clientes y casos del estudio.</label>
-        <Note>La ausencia de coincidencias no es una conclusión jurídica automática. Al confirmar, el caso queda activo y admite expedientes.</Note>
-      </FormDialog>
+      <ActivateDialog project={p} open={dialog === 'activate'} onClose={() => setDialog('')} onDone={() => { toast('Caso activado'); data.reload(); }} />
       <FormDialog title="Cambiar estado del caso" open={dialog === 'status'} onClose={() => setDialog('')} onSubmit={async f => {
-        await api.patch('/projects/' + p.id, {status: f.get('status'), reason: String(f.get('reason')).trim(), version: p.version}); toast('Estado actualizado'); data.reload();
+        const reason = String(f.get('reason') ?? '').trim() || undefined;
+        await api.patch('/projects/' + p.id, {status: f.get('status'), reason, version: p.version}); toast('Estado actualizado'); data.reload();
       }}>
         <Select label="Nuevo estado" name="status" defaultValue={p.status}>{(['active', 'suspended', 'closed'] as const).map(s => <option key={s} value={s}>{projectStatusLabel[s]}</option>)}</Select>
-        <Reason />
-        <Note>Un caso solo se cierra cuando todos sus expedientes están cerrados.</Note>
+        <Reason optional />
+        <Note>Activo: se trabaja con normalidad. Suspendido: en pausa, se conserva todo. Cerrado: encargo terminado; requiere todos sus expedientes cerrados.</Note>
       </FormDialog>
     </Page>;
   }}</Async>;

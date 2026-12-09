@@ -59,7 +59,7 @@ export function ProjectDialog({open, onClose, onSaved, project, clientId, kind}:
   return <FormDialog title={project ? 'Editar caso' : 'Nuevo caso'} open={open} onClose={() => { setNewClient(false); onClose(); }} submitLabel={project ? 'Guardar cambios' : 'Crear caso'} onSubmit={async f => {
     const body: Record<string, unknown> = {name: text(f, 'name') || invalid('Indica el nombre del caso.'), kind: text(f, 'kind'), matter: optional(f, 'matter'), partnerId: optional(f, 'partnerId'), leadId: text(f, 'leadId') || invalid('Elige quién lleva el caso.')};
     if (body.kind === 'business') body.companyName = text(f, 'companyName') || invalid('Indica la empresa del caso empresarial.');
-    if (project) { onSaved(await api.patch<ProjectView>('/projects/' + project.id, {...body, reason: text(f, 'reason'), version: project.version})); return; }
+    if (project) { onSaved(await api.patch<ProjectView>('/projects/' + project.id, {...body, reason: optional(f, 'reason'), version: project.version})); return; }
     let cid = text(f, 'clientId');
     if (newClient || !cid) {
       const name = text(f, 'clientName') || invalid('Indica el cliente.');
@@ -87,7 +87,7 @@ export function ProjectDialog({open, onClose, onSaved, project, clientId, kind}:
       <summary>Opciones avanzadas</summary>
       <Select label="Socio responsable (supervisa; opcional)" name="partnerId" defaultValue={project?.partnerId ?? ''}><option value="">{project ? 'Sin cambio' : 'Quien crea el caso'}</option>{staffOptions(leads, 'Sin personal')}</Select>
     </details>
-    {project ? <Reason /> : <Note>Personal: asuntos propios del cliente (familia, patrimonio, trabajo). Empresarial: asuntos de una empresa del cliente. Quien lleva el caso ve y trabaja todos sus expedientes. El caso nace en borrador y gerencia lo activa tras revisar conflictos.</Note>}
+    {project ? <Reason optional /> : <Note>Personal: asuntos propios del cliente (familia, patrimonio, trabajo). Empresarial: asuntos de una empresa del cliente. Quien lleva el caso ve y trabaja todos sus expedientes. El caso nace en borrador y gerencia lo activa tras revisar conflictos.</Note>}
   </FormDialog>;
 }
 

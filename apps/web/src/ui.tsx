@@ -102,9 +102,9 @@ export function Select({label, className = '', children, ...rest}: { label: Reac
   const id = useId();
   return <div className={'field ' + className}><label htmlFor={id}>{label}</label><select id={id} {...rest}>{children}</select></div>;
 }
-export function Reason({label = 'Motivo'}: { label?: string }) {
+export function Reason({label = 'Motivo', optional = false}: { label?: string; optional?: boolean }) {
   const id = useId();
-  return <div className="field"><label htmlFor={id}>{label}</label><textarea id={id} name="reason" required minLength={5} maxLength={500} /></div>;
+  return <div className="field"><label htmlFor={id}>{optional ? label + ' (opcional)' : label}</label><textarea id={id} name="reason" required={!optional} minLength={optional ? undefined : 5} maxLength={500} /></div>;
 }
 
 export function Pager({page, pages, total, onPage, unit}: { page: number; pages: number; total: number; onPage: (p: number) => void; unit: string }) {

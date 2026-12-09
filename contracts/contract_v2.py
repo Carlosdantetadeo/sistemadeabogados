@@ -34,7 +34,7 @@ SC={
  'StaffView':obj({'id':ID,'name':S,'role':enum('manager','superadmin','lawyer','assistant')},['id','name','role']),
  'ProjectInput':obj({'clientId':ID,'name':S,'description':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'partnerId':ID,'leadId':ID},['clientId','name','leadId']),
  'ProjectView':obj({'id':ID,'code':S,'name':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'clientId':ID,'clientName':S,'leadId':ID,'leadName':S,'partnerId':ID,'status':enum('draft','active','suspended','closed'),'version':VER},['id','code','name','kind','clientName','leadName','status','version']),
- 'ConflictInput':obj({'result':enum('pending','clear','resolved'),'reason':S,'version':VER},['result','reason','version']),
+ 'ConflictInput':obj({'result':enum('pending','clear','resolved'),'reason':S,'version':VER},['result','version']),
  'ConflictView':obj({'id':ID,'projectId':ID,'result':S,'reviewerId':ID,'reason':S,'createdAt':TIME},['id','projectId','result','reviewerId','createdAt']),
  'CaseInput':obj({'projectId':ID,'title':S,'type':enum('judicial','extrajudicial'),'judicialNumber':S,'authority':S,'matter':S,'instance':S,'stage':S,'openedOn':DATE,'responsibleId':ID,'followupId':ID,'backupId':ID,'parentId':ID,'nextAction':S},['projectId','title','type','responsibleId','openedOn']),
  'CaseView':obj({'id':ID,'projectId':ID,'code':S,'title':S,'type':S,'stage':S,'status':enum('draft','open','in_progress','suspended','closed'),'responsibleId':ID,'followupId':ID,'backupId':ID,'nextAction':S,'version':VER},['id','projectId','code','title','status','version']),
@@ -104,6 +104,8 @@ for name in ['Client','Project','Activity','Cost','Deadline']:
     SC[name+'Update']=obj({**SC[name+'Input']['properties'],'reason':S,'version':VER},['reason','version'])
 SC['CaseUpdate']=obj({'title':S,'authority':S,'matter':S,'stage':S,'nextAction':S,'reason':S,'version':VER},['reason','version'])
 SC['ProjectUpdate']['properties']['status']=enum('draft','active','suspended','closed')
+# Estudio pequeño: el motivo del cambio de un caso es opcional (queda en auditoría si se indica).
+SC['ProjectUpdate']['required']=['version']
 SC['ActivityPublicationInput']=obj({k:v for k,v in SC['PublicationInput']['properties'].items() if k!='documentVersionId'},['revisionId','audienceUserIds','confirmed','version'])
 SC['DocumentPublicationInput']=obj({k:v for k,v in SC['PublicationInput']['properties'].items() if k!='revisionId'},['documentVersionId','audienceUserIds','confirmed','version'])
 SC['OCRInput']=obj({'language':enum('es'),'confirmedSourceVersion':{'type':'boolean','enum':[True]}},['language','confirmedSourceVersion'])
