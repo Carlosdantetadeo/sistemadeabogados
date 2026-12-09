@@ -28,6 +28,7 @@ export async function setup(){
  await db.engine.exec(await readFile(new URL('../migrations/004_fee_agreements.sql',import.meta.url),'utf8'));
  await db.engine.exec(await readFile(new URL('../migrations/005_support_access.sql',import.meta.url),'utf8'));
  await db.engine.exec(await readFile(new URL('../migrations/006_case_kind.sql',import.meta.url),'utf8'));
+ await db.engine.exec(await readFile(new URL('../migrations/007_simple_team.sql',import.meta.url),'utf8'));
  const firm=randomUUID();await db.query('INSERT INTO firms(id,name) VALUES($1,$2)',[firm,'Test firm']);
  const users:Record<string,User>={};
  for(const [name,role] of [['admin','superadmin'],['manager','manager'],['lawyer','lawyer'],['otherLawyer','lawyer'],['assistant','assistant'],['client','client']]){
@@ -42,7 +43,7 @@ export function api(x:Fixture,method:'get'|'post'|'patch'|'put',path:string,acto
 export async function seedCase(x:Fixture,finance=false){
  const client=randomUUID(),project=randomUUID(),caseId=randomUUID();
  await x.db.query("INSERT INTO clients(id,firm_id,name,type) VALUES($1,$2,'Cliente prueba','person')",[client,x.firm]);
- await x.db.query("INSERT INTO projects(id,firm_id,client_id,code,name,status,owner_id,partner_id,lead_id,conflict_status) VALUES($1,$2,$3,$4,'Proyecto','active',$5,$6,$7,'clear')",[project,x.firm,client,'PR-'+project,x.users.admin.id,x.users.manager.id,x.users.lawyer.id]);
+ await x.db.query("INSERT INTO projects(id,firm_id,client_id,code,name,status,owner_id,partner_id,lead_id,conflict_status) VALUES($1,$2,$3,$4,'Proyecto','active',$5,$6,$7,'clear')",[project,x.firm,client,'PR-'+project,x.users.admin.id,x.users.manager.id,x.users.manager.id]);
  await x.db.query("INSERT INTO cases(id,firm_id,project_id,code,title,type,responsible_id,followup_id,backup_id,data) VALUES($1,$2,$3,$4,'Caso prueba','judicial',$5,$6,$7,'{}')",[caseId,x.firm,project,'EXP-'+caseId,x.users.lawyer.id,x.users.assistant.id,x.users.otherLawyer.id]);
  for(const name of ['admin','manager','lawyer','otherLawyer','assistant','client']){const u=x.users[name];await initialGrant(x.db,x.users.admin,caseId,u.id,maximum[u.role].filter(p=>finance||p!=='economic'),'Asignación de prueba');}
  await x.db.query('INSERT INTO client_memberships(user_id,client_id,firm_id) VALUES($1,$2,$3)',[x.users.client.id,client,x.firm]);

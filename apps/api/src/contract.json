@@ -2373,7 +2373,7 @@
       "post": {
         "operationId": "createProject",
         "summary": "Crear proyecto",
-        "description": "Dirección: todos los expedientes de su estudio; equipo: asignación vigente y permiso de acción. Clasificación económica se valida aparte. Portal solo mediante proyección publicada. Permiso de creación. Inicia borrador hasta revisión y funciones completas.",
+        "description": "Dirección: todos los expedientes de su estudio; equipo: asignación vigente y permiso de acción. Clasificación económica se valida aparte. Portal solo mediante proyección publicada. Permiso de creación. Inicia borrador hasta revisión. Socio responsable opcional (por defecto quien crea); abogado líder: abogado, gerente o superadmin.",
         "x-requirements": [
           "R02",
           "R13",
@@ -3226,7 +3226,7 @@
       "post": {
         "operationId": "createCase",
         "summary": "Crear expediente y asignaciones",
-        "description": "Dirección: todos los expedientes de su estudio; equipo: asignación vigente y permiso de acción. Clasificación económica se valida aparte. Portal solo mediante proyección publicada. Requiere creación, equipo, seguimiento y suplente distintos. Transacción con accesos iniciales; duplicados número/órgano revisados.",
+        "description": "Dirección: todos los expedientes de su estudio; equipo: asignación vigente y permiso de acción. Clasificación económica se valida aparte. Portal solo mediante proyección publicada. Requiere creación y responsable (abogado, gerente o superadmin); seguimiento y suplente opcionales y, si se indican, distintos. Transacción con accesos iniciales; duplicados número/órgano revisados.",
         "x-requirements": [
           "R03",
           "R13",
@@ -15904,7 +15904,6 @@
         "required": [
           "clientId",
           "name",
-          "partnerId",
           "leadId"
         ]
       },
@@ -16101,8 +16100,6 @@
           "title",
           "type",
           "responsibleId",
-          "followupId",
-          "backupId",
           "openedOn"
         ]
       },
@@ -16419,8 +16416,6 @@
         },
         "required": [
           "newResponsibleId",
-          "followupId",
-          "backupId",
           "pendingAssignments",
           "retainPriorAsCollaborator",
           "reason",

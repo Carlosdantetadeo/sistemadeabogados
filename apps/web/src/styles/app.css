@@ -64,3 +64,4 @@ dialog form .field{margin:0 0 14px}
 dialog .form-grid{align-items:end;gap:0 16px}
 dialog .form-grid .field{min-width:0}
 dialog .link-button{margin:-6px 0 12px}
+.advanced{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;padding:0 14px}.advanced summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--green)}.advanced[open]{padding-bottom:4px}

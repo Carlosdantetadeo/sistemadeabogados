@@ -2,13 +2,13 @@ import {useEffect, useState} from 'react';
 import {all, api} from './api/client';
 import type {CaseView, ClientLookup, ClientView, ProjectView, StaffView} from './api/types';
 import {useSession} from './auth/session';
-import {caseTypeLabel, isDirection, kindLabel, matters, today} from './labels';
+import {caseTypeLabel, isDirection, kindLabel, matters, practicing, roleLabel, today} from './labels';
 import {Field, FormDialog, Note, Reason, Select, invalid, useLoad} from './ui';
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const optional = (f: FormData, k: string) => text(f, k) || undefined;
 const staffOptions = (xs: StaffView[], empty: string) => xs.length
-  ? xs.map(s => <option key={s.id} value={s.id}>{s.name}</option>)
+  ? xs.map(s => <option key={s.id} value={s.id}>{s.name} · {roleLabel[s.role] ?? s.role}</option>)
   : <option value="">{empty}</option>;
 
 /** Personal del estudio para elegir equipos; si el directorio no cargó, incluye al menos la cuenta actual y avisa. */
@@ -52,11 +52,12 @@ export function ProjectDialog({open, onClose, onSaved, project, clientId, kind}:
   const [selKind, setSelKind] = useState(project?.kind ?? kind ?? 'personal');
   const [newClient, setNewClient] = useState(false);
   useEffect(() => { if (open) { setSelKind(project?.kind ?? kind ?? 'personal'); setNewClient(false); } }, [open, project, kind]);
-  const partners = staff.filter(s => s.role === 'manager' || s.role === 'superadmin'), leads = staff.filter(s => s.role === 'lawyer');
+  const leads = staff.filter(s => practicing(s.role));
+  const mine = practicing(me?.user.role) ? me?.user.id : '';
   const matterOptions = [...new Set([project?.matter, ...matters].filter(Boolean))] as string[];
 
   return <FormDialog title={project ? 'Editar caso' : 'Nuevo caso'} open={open} onClose={() => { setNewClient(false); onClose(); }} submitLabel={project ? 'Guardar cambios' : 'Crear caso'} onSubmit={async f => {
-    const body: Record<string, unknown> = {name: text(f, 'name') || invalid('Indica el nombre del caso.'), kind: text(f, 'kind'), matter: optional(f, 'matter'), partnerId: text(f, 'partnerId') || invalid('Elige el socio responsable.'), leadId: text(f, 'leadId') || invalid('Elige el abogado líder.')};
+    const body: Record<string, unknown> = {name: text(f, 'name') || invalid('Indica el nombre del caso.'), kind: text(f, 'kind'), matter: optional(f, 'matter'), partnerId: optional(f, 'partnerId'), leadId: text(f, 'leadId') || invalid('Elige quién lleva el caso.')};
     if (body.kind === 'business') body.companyName = text(f, 'companyName') || invalid('Indica la empresa del caso empresarial.');
     if (project) { onSaved(await api.patch<ProjectView>('/projects/' + project.id, {...body, reason: text(f, 'reason'), version: project.version})); return; }
     let cid = text(f, 'clientId');
@@ -81,11 +82,12 @@ export function ProjectDialog({open, onClose, onSaved, project, clientId, kind}:
     </div>
     {selKind === 'business' && <Field label="Empresa" name="companyName" required defaultValue={project?.companyName} maxLength={200} />}
     {staffNotice}
-    <div className="form-grid">
-      <Select label="Socio responsable" name="partnerId" defaultValue={project?.partnerId ?? (direction ? me?.user.id : '')} required>{staffOptions(partners, 'Sin gerentes activos')}</Select>
-      <Select label="Abogado líder" name="leadId" defaultValue={project?.leadId ?? (me?.user.role === 'lawyer' ? me.user.id : '')} required>{staffOptions(leads, 'Sin abogados activos')}</Select>
-    </div>
-    {project ? <Reason /> : <Note>Personal: asuntos propios del cliente (familia, patrimonio, trabajo). Empresarial: asuntos de una empresa del cliente. El caso nace en borrador y gerencia lo activa tras revisar conflictos.</Note>}
+    <Select label="Abogado líder (lleva el caso)" name="leadId" defaultValue={project?.leadId ?? mine} required><option value="">Elige</option>{staffOptions(leads, 'Sin personal que ejerza')}</Select>
+    <details className="advanced" open={!!project && project.partnerId !== project.leadId}>
+      <summary>Opciones avanzadas</summary>
+      <Select label="Socio responsable (supervisa; opcional)" name="partnerId" defaultValue={project?.partnerId ?? ''}><option value="">{project ? 'Sin cambio' : 'Quien crea el caso'}</option>{staffOptions(leads, 'Sin personal')}</Select>
+    </details>
+    {project ? <Reason /> : <Note>Personal: asuntos propios del cliente (familia, patrimonio, trabajo). Empresarial: asuntos de una empresa del cliente. Quien lleva el caso ve y trabaja todos sus expedientes. El caso nace en borrador y gerencia lo activa tras revisar conflictos.</Note>}
   </FormDialog>;
 }
 
@@ -94,7 +96,7 @@ export function CaseDialog({open, onClose, onSaved, projectId}: { open: boolean;
   const {me} = useSession();
   const {staff, notice: staffNotice} = useStaff();
   const projects = useLoad(s => open ? all<ProjectView>('/projects?status=active&sort=name', 20, s) : Promise.resolve([] as ProjectView[]), [open]);
-  const lawyers = staff.filter(s => s.role === 'lawyer'), support = staff.filter(s => s.role === 'lawyer' || s.role === 'assistant');
+  const lawyers = staff.filter(s => practicing(s.role)), support = staff;
   const [selProject, setSelProject] = useState(projectId ?? '');
   useEffect(() => { if (open) setSelProject(projectId ?? ''); }, [open, projectId]);
   const project = projects.data?.find(p => p.id === (selProject || projectId));
@@ -103,9 +105,9 @@ export function CaseDialog({open, onClose, onSaved, projectId}: { open: boolean;
       projectId: text(f, 'projectId') || invalid('Elige el caso. Solo se admiten casos activos.'), title: text(f, 'title') || invalid('Indica el título.'), type: text(f, 'type'),
       judicialNumber: optional(f, 'judicialNumber'), authority: optional(f, 'authority'), matter: optional(f, 'matter'), instance: optional(f, 'instance'), stage: optional(f, 'stage'),
       openedOn: text(f, 'openedOn') || invalid('Indica la fecha de apertura.'), responsibleId: text(f, 'responsibleId') || invalid('Elige el responsable legal.'),
-      followupId: text(f, 'followupId') || invalid('Elige quién hace el seguimiento.'), backupId: text(f, 'backupId') || invalid('Elige un suplente.'), nextAction: optional(f, 'nextAction'),
+      followupId: optional(f, 'followupId'), backupId: optional(f, 'backupId'), nextAction: optional(f, 'nextAction'),
     };
-    if (body.followupId === body.backupId) invalid('Seguimiento y suplente deben ser personas distintas.');
+    if (body.followupId && body.followupId === body.backupId) invalid('Seguimiento y suplente deben ser personas distintas.');
     onSaved(await api.post<CaseView>('/cases', body));
   }}>
     <Select label="Caso" name="projectId" value={selProject || projectId || ''} onChange={e => setSelProject(e.target.value)} required>
@@ -127,10 +129,10 @@ export function CaseDialog({open, onClose, onSaved, projectId}: { open: boolean;
     <h3 className="form-section">Equipo inicial</h3>
     {staffNotice}
     <div className="form-grid three">
-      <Select label="Responsable legal" name="responsibleId" defaultValue={me?.user.role === 'lawyer' ? me.user.id : ''} required><option value="">Elige</option>{staffOptions(lawyers, 'Sin abogados')}</Select>
-      <Select label="Seguimiento" name="followupId" defaultValue="" required><option value="">Elige</option>{staffOptions(support, 'Sin personal')}</Select>
-      <Select label="Suplente" name="backupId" defaultValue="" required><option value="">Elige</option>{staffOptions(support, 'Sin personal')}</Select>
+      <Select label="Responsable legal" name="responsibleId" key={project?.id} defaultValue={practicing(me?.user.role) ? me?.user.id : (project?.leadId ?? '')} required><option value="">Elige</option>{staffOptions(lawyers, 'Sin personal que ejerza')}</Select>
+      <Select label="Seguimiento (opcional)" name="followupId" defaultValue=""><option value="">Sin asignar</option>{staffOptions(support, 'Sin personal')}</Select>
+      <Select label="Suplente (opcional)" name="backupId" defaultValue=""><option value="">Sin asignar</option>{staffOptions(support, 'Sin personal')}</Select>
     </div>
-    <Note>El equipo inicial recibe los permisos de su perfil, sin economía ni gestión de accesos. Quien crea el expediente también queda con acceso. Nadie más lo ve salvo gerencia.</Note>
+    <Note>Basta con el responsable; seguimiento y suplente son opcionales. El equipo y quien lleva el caso trabajan el expediente sin economía ni gestión de accesos. Quien lo crea también queda con acceso. Nadie más lo ve salvo gerencia.</Note>
   </FormDialog>;
 }

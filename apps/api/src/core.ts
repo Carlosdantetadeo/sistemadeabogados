@@ -1,10 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {Sql,one,Row} from './db.js';
-import {User,direction,caseAccess,caseScope,activeAccount,teamMember,maximum,audit,version,internal,admin,manage} from './policy.js';
+import {User,direction,caseAccess,caseScope,activeAccount,teamMember,maximum,audit,version,internal,admin,manage,practicing} from './policy.js';
 import {ApiError,requireThat,missing} from './errors.js';
 import {pagination} from './paging.js';
 export function userView(u:Row){return {id:u.id,name:u.name,email:u.email,role:u.role,active:u.active,custodian:!!u.custodian,version:u.version};}
-export function caseView(c:Row){return {id:c.id,projectId:c.project_id,code:c.code,title:c.title,type:c.type,stage:c.data.stage||'',status:c.status,responsibleId:c.responsible_id,followupId:c.followup_id,backupId:c.backup_id,nextAction:c.data.nextAction||'',version:c.version};}
+export function caseView(c:Row){return {id:c.id,projectId:c.project_id,code:c.code,title:c.title,type:c.type,stage:c.data.stage||'',status:c.status,responsibleId:c.responsible_id,followupId:c.followup_id||undefined,backupId:c.backup_id||undefined,nextAction:c.data.nextAction||'',version:c.version};}
 // Tipo de caso: personal o empresarial; el empresarial exige empresa y el personal no la admite.
 export function caseKind(b:Row,current?:Row){
   const kind=b.kind??current?.kind??'personal';requireThat(['personal','business'].includes(kind),422,'INVALID_CASE_KIND','Tipo de caso no válido.');
@@ -64,16 +64,16 @@ export class Core {
     internal(u);requireThat(direction(u)||u.role==='lawyer',403,'FORBIDDEN','No puedes crear proyectos.');
     if(!direction(u))requireThat(await one(sql,'SELECT 1 FROM client_creation_grants WHERE user_id=$1 AND firm_id=$2 AND client_id=$3',[u.id,u.firm_id,b.clientId]),403,'CLIENT_NOT_ENABLED','El cliente no está habilitado para crear un proyecto.');
     requireThat(await one(sql,'SELECT 1 FROM clients WHERE id=$1 AND firm_id=$2 AND NOT archived',[b.clientId,u.firm_id]),422,'INVALID_CLIENT','Cliente no disponible.');
-    await activeAccount(sql,u,b.partnerId,['manager','superadmin']);await activeAccount(sql,u,b.leadId,['lawyer']);
+    const partnerId=b.partnerId||u.id;await activeAccount(sql,u,partnerId,practicing);await activeAccount(sql,u,b.leadId,practicing);
     const k=caseKind(b);
-    const pid=randomUUID(),code='PR-'+pid.slice(0,8).toUpperCase();await sql.query('INSERT INTO projects(id,firm_id,client_id,code,name,owner_id,partner_id,lead_id,kind,company_name,matter,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',[pid,u.firm_id,b.clientId,code,b.name,u.id,b.partnerId,b.leadId,k.kind,k.companyName,k.matter,JSON.stringify(b)]);await audit(sql,u,pid,op);
+    const pid=randomUUID(),code='PR-'+pid.slice(0,8).toUpperCase();await sql.query('INSERT INTO projects(id,firm_id,client_id,code,name,owner_id,partner_id,lead_id,kind,company_name,matter,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',[pid,u.firm_id,b.clientId,code,b.name,u.id,partnerId,b.leadId,k.kind,k.companyName,k.matter,JSON.stringify(b)]);await audit(sql,u,pid,op);
     return projectView(await projectAccess(sql,u,pid));
   }
   if(op==='updateProject'){
     internal(u);const p=await projectAccess(sql,u,id,true);requireThat(direction(u)||p.owner_id===u.id||p.lead_id===u.id,403);version(p,b);
     if(b.status==='active')requireThat(p.conflict_status!=='pending',422,'CONFLICT_REVIEW_REQUIRED','Debe resolverse la revisión de conflictos.');
     if(b.status==='closed')requireThat(!await one(sql,"SELECT 1 FROM cases WHERE project_id=$1 AND firm_id=$2 AND status<>'closed'",[id,u.firm_id]),422,'OPEN_CASES','Quedan expedientes sin cerrar.');
-    for(const k of ['partnerId','leadId'])if(b[k])await activeAccount(sql,u,b[k],k==='leadId'?['lawyer']:['manager','superadmin']);
+    for(const k of ['partnerId','leadId'])if(b[k])await activeAccount(sql,u,b[k],practicing);
     if(b.clientId&&b.clientId!==p.client_id)requireThat(!await one(sql,'SELECT 1 FROM cases WHERE project_id=$1 AND firm_id=$2',[id,u.firm_id]),422,'CLIENT_CHANGE_BLOCKED','No se cambia cliente de un proyecto con expedientes.');
     const k=caseKind(b,p);
     await sql.query('UPDATE projects SET name=$1,status=$2,client_id=$3,partner_id=$4,lead_id=$5,kind=$6,company_name=$7,matter=$8,data=data||$9::jsonb,version=version+1 WHERE id=$10 AND firm_id=$11',[b.name??p.name,b.status??p.status,b.clientId??p.client_id,b.partnerId??p.partner_id,b.leadId??p.lead_id,k.kind,k.companyName,k.matter,JSON.stringify(b),id,u.firm_id]);await audit(sql,u,id,op,null,b.reason);return projectView(await projectAccess(sql,u,id));
@@ -90,10 +90,10 @@ export class Core {
   }
   if(op==='createCase'){
     internal(u);requireThat(direction(u)||u.role==='lawyer',403);const p=await projectAccess(sql,u,b.projectId,true,true);requireThat(p.status==='active'&&p.conflict_status!=='pending',422,'PROJECT_NOT_ACTIVE','El proyecto requiere activación y revisión de conflictos.');
-    await activeAccount(sql,u,b.responsibleId,['lawyer']);await activeAccount(sql,u,b.followupId,['lawyer','assistant']);await activeAccount(sql,u,b.backupId,['lawyer','assistant']);requireThat(b.followupId!==b.backupId,422,'INVALID_TEAM','Seguimiento y suplente deben ser distintos.');
+    await activeAccount(sql,u,b.responsibleId,practicing);for(const k of ['followupId','backupId'])if(b[k])await activeAccount(sql,u,b[k],['lawyer','assistant','manager','superadmin']);requireThat(!b.followupId||b.followupId!==b.backupId,422,'INVALID_TEAM','Seguimiento y suplente deben ser distintos.');
     if(b.parentId)requireThat(await one(sql,'SELECT 1 FROM cases WHERE id=$1 AND firm_id=$2 AND project_id=$3',[b.parentId,u.firm_id,b.projectId]),422,'INVALID_PARENT','El padre debe pertenecer al mismo proyecto.');
-    const cid=randomUUID();await sql.query('INSERT INTO cases(id,firm_id,project_id,code,title,type,responsible_id,followup_id,backup_id,parent_id,judicial_number,authority,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',[cid,u.firm_id,b.projectId,'EXP-'+cid.slice(0,8).toUpperCase(),b.title,b.type,b.responsibleId,b.followupId,b.backupId,b.parentId||null,b.judicialNumber||null,b.authority||null,JSON.stringify(b)]);
-    for(const [accountId,functionName] of [[b.responsibleId,'responsible'],[b.followupId,'followup'],[b.backupId,'backup']]){const a=await activeAccount(sql,u,accountId);await initialGrant(sql,u,cid,accountId,maximum[a.role].filter(x=>!['economic','manage_access','delete_document'].includes(x)),'Equipo inicial',functionName);}
+    const cid=randomUUID();await sql.query('INSERT INTO cases(id,firm_id,project_id,code,title,type,responsible_id,followup_id,backup_id,parent_id,judicial_number,authority,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',[cid,u.firm_id,b.projectId,'EXP-'+cid.slice(0,8).toUpperCase(),b.title,b.type,b.responsibleId,b.followupId||null,b.backupId||null,b.parentId||null,b.judicialNumber||null,b.authority||null,JSON.stringify(b)]);
+    for(const [accountId,functionName] of [[b.responsibleId,'responsible'],[b.followupId,'followup'],[b.backupId,'backup']]){if(!accountId)continue;const a=await activeAccount(sql,u,accountId);await initialGrant(sql,u,cid,accountId,maximum[a.role].filter(x=>!['economic','manage_access','delete_document'].includes(x)),'Equipo inicial',functionName);}
     if(![b.responsibleId,b.followupId,b.backupId].includes(u.id))await initialGrant(sql,u,cid,u.id,maximum[u.role].filter(x=>!['economic','delete_document'].includes(x)),'Creador del expediente','creator');
     await audit(sql,u,cid,op,cid);return caseView(await caseAccess(sql,u,cid));
   }
@@ -109,7 +109,7 @@ export class Core {
       const pending=await one(sql,"SELECT 1 FROM tasks WHERE case_id=$1 AND firm_id=$2 AND status IN ('pending','in_progress') UNION ALL SELECT 1 FROM deadlines WHERE case_id=$1 AND firm_id=$2 AND status IN ('pending_verification','active','overdue_unfiled') LIMIT 1",[id,u.firm_id]);requireThat(!pending,422,'PENDING_WORK','Resuelve o transfiere los pendientes antes de cerrar.');
     }
     requireThat(!b.archived||b.status==='closed',422,'ARCHIVE_CLOSED_ONLY','Solo se archivan expedientes cerrados.');
-    for(const uid of [c.responsible_id,c.followup_id,c.backup_id])await teamMember(sql,u,c,uid);
+    for(const uid of [c.responsible_id,c.followup_id,c.backup_id])if(uid)await teamMember(sql,u,c,uid);
     await sql.query('UPDATE cases SET status=$1,archived=$2,version=version+1 WHERE id=$3 AND firm_id=$4',[b.status,!!b.archived,id,u.firm_id]);await audit(sql,u,id,op,id,b.reason,{status:c.status},{status:b.status});return caseView(await caseAccess(sql,u,id));
   }
   if(['listGrants','createGrant','revokeGrant','listAssignments','transferCase','createDelegation'].includes(op))return this.access(op,sql,u,id,b,q);
@@ -143,15 +143,15 @@ export class Core {
     return op==='createGrant'?grantView(await one(sql,'SELECT * FROM case_grants WHERE id=$1',[gid])):assignmentView(await one(sql,'SELECT * FROM case_assignments WHERE id=$1',[aid]));
   }
   if(op==='transferCase'){
-    requireThat(b.newResponsibleId!==c.responsible_id,422,'SAME_RESPONSIBLE','Selecciona otra persona.');await activeAccount(sql,u,b.newResponsibleId,['lawyer']);await activeAccount(sql,u,b.followupId,['lawyer','assistant']);await activeAccount(sql,u,b.backupId,['lawyer','assistant']);requireThat(b.followupId!==b.backupId,422,'INVALID_TEAM','Seguimiento y suplente distintos.');
+    requireThat(b.newResponsibleId!==c.responsible_id,422,'SAME_RESPONSIBLE','Selecciona otra persona.');await activeAccount(sql,u,b.newResponsibleId,practicing);for(const k of ['followupId','backupId'])if(b[k])await activeAccount(sql,u,b[k],['lawyer','assistant','manager','superadmin']);requireThat(!b.followupId||b.followupId!==b.backupId,422,'INVALID_TEAM','Seguimiento y suplente distintos.');
     const tasks=(await sql.query("SELECT id FROM tasks WHERE case_id=$1 AND firm_id=$2 AND status IN ('pending','in_progress')",[id,u.firm_id])).rows,deadlines=(await sql.query("SELECT id FROM deadlines WHERE case_id=$1 AND firm_id=$2 AND status IN ('pending_verification','active','overdue_unfiled')",[id,u.firm_id])).rows;
     const pending=[...tasks,...deadlines];requireThat(pending.every(p=>b.pendingAssignments.some((a:Row)=>a.resourceId===p.id)),422,'PENDING_ASSIGNMENT_REQUIRED','Revisa todos los pendientes.');
     await sql.query('UPDATE case_grants SET revoked_at=now(),version=version+1 WHERE case_id=$1 AND firm_id=$2 AND user_id=$3 AND revoked_at IS NULL',[id,u.firm_id,c.responsible_id]);await sql.query('UPDATE case_assignments SET valid_until=now() WHERE case_id=$1 AND firm_id=$2 AND function IN (\'responsible\',\'followup\',\'backup\') AND (valid_until IS NULL OR valid_until>now())',[id,u.firm_id]);
-    for(const prior of [c.followup_id,c.backup_id])if(![b.newResponsibleId,b.followupId,b.backupId].includes(prior))await sql.query('UPDATE case_grants SET revoked_at=now(),version=version+1 WHERE case_id=$1 AND firm_id=$2 AND user_id=$3 AND revoked_at IS NULL',[id,u.firm_id,prior]);
+    for(const prior of [c.followup_id,c.backup_id])if(prior&&![b.newResponsibleId,b.followupId,b.backupId].includes(prior))await sql.query('UPDATE case_grants SET revoked_at=now(),version=version+1 WHERE case_id=$1 AND firm_id=$2 AND user_id=$3 AND revoked_at IS NULL',[id,u.firm_id,prior]);
     if(b.retainPriorAsCollaborator)await initialGrant(sql,u,id,c.responsible_id,maximum.lawyer.filter(a=>a!=='publish'),b.reason,'collaborator');
-    for(const [uid,fn] of [[b.newResponsibleId,'responsible'],[b.followupId,'followup'],[b.backupId,'backup']]){const a=await activeAccount(sql,u,uid);await initialGrant(sql,u,id,uid,maximum[a.role].filter(x=>!['economic','manage_access','delete_document'].includes(x)),b.reason,fn);}
-    for(const a of b.pendingAssignments){await activeAccount(sql,u,a.assigneeId,['lawyer','assistant']);const s=caseScope({...u,id:a.assigneeId,role:(await activeAccount(sql,u,a.assigneeId)).role});requireThat(await one(sql,`SELECT c.id FROM cases c WHERE c.id=$${s.values.length+1} AND ${s.clause}`,[...s.values,id]),422,'INVALID_TEAM','Destinatario sin autorización.');if(tasks.some(t=>t.id===a.resourceId))await sql.query('UPDATE tasks SET assignee_id=$1,version=version+1 WHERE id=$2 AND firm_id=$3',[a.assigneeId,a.resourceId,u.firm_id]);else if(deadlines.some(d=>d.id===a.resourceId))await sql.query('UPDATE deadlines SET responsible_id=$1,backup_id=$2,version=version+1 WHERE id=$3 AND firm_id=$4',[a.assigneeId,b.backupId,a.resourceId,u.firm_id]);else requireThat(false,422,'INVALID_PENDING','Pendiente no pertenece al expediente.');}
-    await sql.query('UPDATE cases SET responsible_id=$1,followup_id=$2,backup_id=$3,version=version+1 WHERE id=$4 AND firm_id=$5',[b.newResponsibleId,b.followupId,b.backupId,id,u.firm_id]);await audit(sql,u,id,op,id,b.reason,{responsibleId:c.responsible_id},{responsibleId:b.newResponsibleId});return caseView(await caseAccess(sql,u,id));
+    for(const [uid,fn] of [[b.newResponsibleId,'responsible'],[b.followupId,'followup'],[b.backupId,'backup']]){if(!uid)continue;const a=await activeAccount(sql,u,uid);await initialGrant(sql,u,id,uid,maximum[a.role].filter(x=>!['economic','manage_access','delete_document'].includes(x)),b.reason,fn);}
+    for(const a of b.pendingAssignments){await activeAccount(sql,u,a.assigneeId,['lawyer','assistant','manager','superadmin']);const s=caseScope({...u,id:a.assigneeId,role:(await activeAccount(sql,u,a.assigneeId)).role});requireThat(await one(sql,`SELECT c.id FROM cases c WHERE c.id=$${s.values.length+1} AND ${s.clause}`,[...s.values,id]),422,'INVALID_TEAM','Destinatario sin autorización.');if(tasks.some(t=>t.id===a.resourceId))await sql.query('UPDATE tasks SET assignee_id=$1,version=version+1 WHERE id=$2 AND firm_id=$3',[a.assigneeId,a.resourceId,u.firm_id]);else if(deadlines.some(d=>d.id===a.resourceId))await sql.query('UPDATE deadlines SET responsible_id=$1,backup_id=$2,version=version+1 WHERE id=$3 AND firm_id=$4',[a.assigneeId,b.backupId,a.resourceId,u.firm_id]);else requireThat(false,422,'INVALID_PENDING','Pendiente no pertenece al expediente.');}
+    await sql.query('UPDATE cases SET responsible_id=$1,followup_id=$2,backup_id=$3,version=version+1 WHERE id=$4 AND firm_id=$5',[b.newResponsibleId,b.followupId||null,b.backupId||null,id,u.firm_id]);await audit(sql,u,id,op,id,b.reason,{responsibleId:c.responsible_id},{responsibleId:b.newResponsibleId});return caseView(await caseAccess(sql,u,id));
   }
  }
 }

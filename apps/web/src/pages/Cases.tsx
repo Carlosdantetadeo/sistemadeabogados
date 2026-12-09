@@ -4,7 +4,7 @@ import {ApiError, all, api, qs} from '../api/client';
 import type {Action, AssignmentView, CaseStatus, CaseView, DeadlineView, GrantView, ProjectView, TaskView} from '../api/types';
 import {useSession} from '../auth/session';
 import {CaseDialog} from '../forms';
-import {actionLabel, caseStatusLabel, caseTypeLabel, fmtDate, functionLabel, isDirection, maxActions, matters, roleLabel, today} from '../labels';
+import {actionLabel, caseStatusLabel, caseTypeLabel, fmtDate, functionLabel, isDirection, maxActions, matters, practicing, roleLabel, today} from '../labels';
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Page, Pager, Reason, Tag, invalid, useLoad, useToast, Select} from '../ui';
 import {CaseStatusTag, KindTag} from './Clients';
 import {ProjectLink} from './Projects';
@@ -35,7 +35,7 @@ export function CasesPage() {
         <label className="grow">Buscar<input type="search" value={q} onChange={e => setQ(e.target.value)} onBlur={() => q.trim() !== f.q && set('q', q.trim())} placeholder="Código o título…" /></label>
         <Select label="Estado" value={f.status} onChange={e => set('status', e.target.value)}><option value="">Todos</option>{Object.entries(caseStatusLabel).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
         <Select label="Caso" value={f.projectId} onChange={e => set('projectId', e.target.value)}><option value="">Todos</option>{(projects.data ?? []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
-        <Select label="Responsable" value={f.lawyerId} onChange={e => set('lawyerId', e.target.value)}><option value="">Todos</option>{staff.filter(s => s.role === 'lawyer').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+        <Select label="Responsable" value={f.lawyerId} onChange={e => set('lawyerId', e.target.value)}><option value="">Todos</option>{staff.filter(s => practicing(s.role)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
       </form>
       {active > 0 && <div className="project-active-filters"><button className="filter-clear" onClick={() => { setQ(''); setParams({}, {replace: true}); }}>Limpiar filtros ({active})</button></div>}
     </section>
@@ -108,6 +108,7 @@ export function CaseDetailPage() {
       {tab === 'equipo' && <Async state={team} loadingText="Cargando equipo…">{({grants}) => <>
         <Card title="Equipo vigente" action={canManage && <Button secondary onClick={() => setDialog('transfer')}>Transferir responsable</Button>}>
           {current.length ? current.map(a => <div className="list-item" key={a.id}><div className="grow"><b>{staffName(a.userId)}</b><small>{functionLabel[a.function] ?? a.function} · desde {fmtDate(a.validFrom)}{a.validUntil ? ' hasta ' + fmtDate(a.validUntil) : ''}</small></div></div>) : <Note>Sin asignaciones vigentes.</Note>}
+          {project && <div className="list-item lead-item"><div className="grow"><b>{project.leadName}</b><small>Abogado líder del caso · trabaja todos sus expedientes sin economía ni gestión de accesos. Para quitarle el acceso, cambia el líder en el caso.</small></div></div>}
         </Card>
         {grants ? <Card title="Permisos individuales" action={<Button onClick={() => setDialog('grant')}>Dar acceso</Button>}>
           {grants.length ? grants.map(g => <div className="list-item" key={g.id}><div className="grow"><b>{staffName(g.userId)}</b>
@@ -187,11 +188,11 @@ function TransferDialog({open, caseView, onClose, onSaved}: { open: boolean; cas
     const [tasks, deadlines] = await Promise.all([all<TaskView>(`/cases/${caseView.id}/tasks`, 20, s).catch(() => [] as TaskView[]), all<DeadlineView>(`/cases/${caseView.id}/deadlines`, 20, s).catch(() => [] as DeadlineView[])]);
     return {tasks: tasks.filter(t => t.status === 'pending' || t.status === 'in_progress'), deadlines: deadlines.filter(d => ['pending_verification', 'active', 'overdue_unfiled'].includes(d.status))};
   }, [open, caseView.id]);
-  const lawyers = staff.filter(s => s.role === 'lawyer' && s.id !== caseView.responsibleId), support = staff.filter(s => s.role === 'lawyer' || s.role === 'assistant');
+  const lawyers = staff.filter(s => practicing(s.role) && s.id !== caseView.responsibleId), support = staff;
   return <FormDialog wide title="Transferir responsable" open={open} onClose={onClose} submitLabel="Transferir" onSubmit={async f => {
     const newResponsibleId = String(f.get('newResponsibleId')) || invalid('Elige al nuevo responsable.');
-    const followupId = String(f.get('followupId')), backupId = String(f.get('backupId'));
-    if (followupId === backupId) invalid('Seguimiento y suplente deben ser personas distintas.');
+    const followupId = String(f.get('followupId') ?? '') || undefined, backupId = String(f.get('backupId') ?? '') || undefined;
+    if (followupId && followupId === backupId) invalid('Seguimiento y suplente deben ser personas distintas.');
     const items = [...(pending.data?.tasks ?? []), ...(pending.data?.deadlines ?? [])];
     await api.post(`/cases/${caseView.id}/transfers`, {newResponsibleId, followupId, backupId, retainPriorAsCollaborator: f.get('retain') === 'on',
       pendingAssignments: items.map(x => ({resourceId: x.id, assigneeId: newResponsibleId})), reason: String(f.get('reason')).trim(), version: caseView.version});
@@ -200,8 +201,8 @@ function TransferDialog({open, caseView, onClose, onSaved}: { open: boolean; cas
     <p>Responsable actual: <b>{staffName(caseView.responsibleId)}</b></p>
     <div className="form-grid three">
       <Select label="Nuevo responsable" name="newResponsibleId" required defaultValue=""><option value="">Elige</option>{lawyers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-      <Select label="Seguimiento" name="followupId" defaultValue={caseView.followupId}>{support.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-      <Select label="Suplente" name="backupId" defaultValue={caseView.backupId}>{support.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+      <Select label="Seguimiento (opcional)" name="followupId" defaultValue={caseView.followupId ?? ''}><option value="">Sin asignar</option>{support.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
+      <Select label="Suplente (opcional)" name="backupId" defaultValue={caseView.backupId ?? ''}><option value="">Sin asignar</option>{support.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
     </div>
     <label className="check"><input type="checkbox" name="retain" />El responsable anterior sigue como colaborador (sin publicar).</label>
     {pending.loading ? <p className="muted">Revisando pendientes…</p> : (pending.data && (pending.data.tasks.length + pending.data.deadlines.length) > 0)

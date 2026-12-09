@@ -5,7 +5,7 @@ import {readSheet} from 'read-excel-file/node';
 import nodemailer from 'nodemailer';
 import {Database,Sql,Row,one} from './db.js';
 import {Storage} from './storage.js';
-import {User,asUser,caseAccess,activeAccount,direction} from './policy.js';
+import {User,asUser,caseAccess,activeAccount,direction,practicing} from './policy.js';
 import {Documents} from './documents.js';
 import {ApiError,requireThat,unavailable} from './errors.js';
 import {decryptSecret} from './jobs.js';
@@ -94,16 +94,16 @@ export class Worker {
   requireThat(raw.length>1&&raw.length<=5001&&raw[0].length<=50,422,'IMPORT_LIMIT','La plantilla debe tener entre 1 y 5000 filas y hasta 50 columnas.');
   const headers=raw[0].map(String);requireThat(new Set(headers).size===headers.length&&!headers.some(h=>['__proto__','prototype','constructor'].includes(h)),422,'INVALID_COLUMNS','Columnas no válidas.');
   const groups=new Map<string,string>(),seen=new Set<string>(),prepared:Row[]=[];
-  const required=['clientName','projectCode','projectName','partnerId','leadId','caseTitle','responsibleId','followupId','backupId'];
+  const required=['clientName','projectCode','projectName','leadId','caseTitle','responsibleId'];
   for(let index=1;index<raw.length;index++){
    const data:Row={};for(const [field,column] of Object.entries(r.data.mapping as Row)){requireThat(!['__proto__','prototype','constructor'].includes(field),422,'INVALID_MAPPING','Mapa no válido.');const at=headers.indexOf(String(column));if(at>=0)data[field]=raw[index][at] instanceof Date?(raw[index][at] as Date).toISOString().slice(0,10):String(raw[index][at]??'').trim();}
    const group=groups.get(data.projectCode)||randomUUID();groups.set(data.projectCode,group);let error:string|null=null;
    if(required.some(k=>!data[k]))error='MISSING_FIELDS';
    else if(data.dueOn&&(!/^\d{4}-\d{2}-\d{2}$/.test(data.dueOn)||!Number.isFinite(Date.parse(data.dueOn))||new Date(data.dueOn).toISOString().slice(0,10)!==data.dueOn))error='INVALID_DATE';
    else if(data.caseType&&!['judicial','extrajudicial'].includes(data.caseType))error='INVALID_TYPE';
-   else if(data.followupId===data.backupId)error='INVALID_TEAM';
+   else if(data.followupId&&data.followupId===data.backupId)error='INVALID_TEAM';
    const duplicate=data.projectCode+'|'+data.caseTitle;if(seen.has(duplicate))error='DUPLICATE_ROW';seen.add(duplicate);
-   if(!error){try{await activeAccount(this.db,u,data.partnerId,['manager','superadmin']);await activeAccount(this.db,u,data.leadId,['lawyer']);await activeAccount(this.db,u,data.responsibleId,['lawyer']);await activeAccount(this.db,u,data.followupId,['lawyer','assistant']);await activeAccount(this.db,u,data.backupId,['lawyer','assistant']);}catch{error='INVALID_ACCOUNT';}}
+   if(!error){try{if(data.partnerId)await activeAccount(this.db,u,data.partnerId,practicing);await activeAccount(this.db,u,data.leadId,practicing);await activeAccount(this.db,u,data.responsibleId,practicing);for(const k of ['followupId','backupId'])if(data[k])await activeAccount(this.db,u,data[k],['lawyer','assistant','manager','superadmin']);}catch{error='INVALID_ACCOUNT';}}
    if(await one(this.db,'SELECT 1 FROM projects WHERE firm_id=$1 AND code=$2',[u.firm_id,data.projectCode||'']))error='DUPLICATE_PROJECT';
    prepared.push({data,group,error,row:index+1});
   }

@@ -15,6 +15,14 @@
 - Pruebas HTTP y PostgreSQL embebido, además de comprobaciones documentales y del mockup. No equivalen a aceptación de producción.
 - Verificación del backend el 2026-11-03: TypeScript y compilación correctos; las 14 pruebas automatizadas pasaron. Las pruebas usan servicios simulados y PostgreSQL embebido, sin acreditar todavía la conexión de ejecución a Supabase.
 
+## Cambios aprobados posteriores al Word unificado
+
+- **2026-12-09 · Equipo simple para estudios pequeños (R03, R15, R16, R17).** Aprobado por el usuario. Prevalece sobre el Word y sus exportaciones (`spec.md`, `acceptance.md`) hasta que el Word se actualice:
+  - Socio responsable del caso opcional: por defecto quien lo crea. Puede ser abogado, gerente o superadministrador.
+  - Abogado líder del caso y responsable legal del expediente: abogado, gerente o superadministrador.
+  - El abogado líder opera todos los expedientes de su caso sin concesiones individuales (lectura, edición, actuaciones, tareas, etc.), sin economía, gestión de accesos ni borrado de documentos. Al cambiar el líder, el anterior pierde ese acceso.
+  - Expediente: solo el responsable es obligatorio. Seguimiento y suplente son opcionales (migración `007_simple_team.sql`) y, si se indican, distintos. Igual en transferencias e importación.
+
 ## Publicación y comprobación remota · 2026-11-04
 
 - Prototipo publicado en [sistemadeabogados.vercel.app](https://sistemadeabogados.vercel.app), proyecto Vercel `sistemadeabogados`, equipo `manuelamericangym-2674`. Sus pantallas siguen usando datos ficticios en memoria. Las rutas `/api`, `/auth` y `/healthz` llegan a la API mediante reescrituras bajo el mismo origen; esto no convierte las pantallas simuladas en un frontend funcional.

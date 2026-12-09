@@ -8,10 +8,15 @@ export const maximum:Record<string,string[]>={
   manager:['read','download','edit','activity','upload','tasks','propose_deadline','publish','audit','manage_access','economic','create'],
   lawyer:['read','download','edit','activity','upload','tasks','propose_deadline','verify_deadline','publish','audit','create'],
   assistant:['read','download','upload','tasks','propose_deadline','audit'],client:['read','download']};
+/** Roles que pueden llevar un caso o un expediente (abogado líder, responsable legal). */
+export const practicing=['lawyer','manager','superadmin'];
+/** Acciones que el abogado líder tiene en todos los expedientes de su caso, sin concesiones individuales. */
+export const leadActions=(role:string)=>(maximum[role]||[]).filter(a=>!['economic','manage_access','delete_document'].includes(a));
 export function caseScope(u:User,alias='c',action='read',start=1){
   const values:any[]=[u.firm_id];let clause=`${alias}.firm_id=$${start}`;
   if(!(direction(u)&&['read','download','audit','manage_access'].includes(action))){
-    clause+=` AND EXISTS(SELECT 1 FROM case_grants g WHERE g.firm_id=${alias}.firm_id AND g.case_id=${alias}.id AND g.user_id=$${start+1} AND $${start+2}=ANY(g.actions) AND g.revoked_at IS NULL AND g.valid_from<=now() AND (g.valid_until IS NULL OR g.valid_until>now()))`;
+    const lead=u.role!=='client'&&leadActions(u.role).includes(action)?` OR EXISTS(SELECT 1 FROM projects lp WHERE lp.id=${alias}.project_id AND lp.firm_id=${alias}.firm_id AND lp.lead_id=$${start+1} AND lp.status<>'draft')`:'';
+    clause+=` AND (EXISTS(SELECT 1 FROM case_grants g WHERE g.firm_id=${alias}.firm_id AND g.case_id=${alias}.id AND g.user_id=$${start+1} AND $${start+2}=ANY(g.actions) AND g.revoked_at IS NULL AND g.valid_from<=now() AND (g.valid_until IS NULL OR g.valid_until>now()))${lead})`;
     values.push(u.id,action);
   }
   if(!maximum[u.role]?.includes(action))clause+=' AND false';
@@ -31,7 +36,7 @@ export async function caseAccess(sql:Sql,u:User,id:string,action='read',lock=fal
   return c;
 }
 export async function economic(sql:Sql,u:User,c:Row){requireThat(direction(u),403,'FORBIDDEN','Acción no permitida.');await caseAccess(sql,u,c.id,'economic');requireThat(await one(sql,'SELECT 1 FROM project_grants WHERE project_id=$1 AND firm_id=$2 AND user_id=$3 AND economic AND (valid_until IS NULL OR valid_until>now())',[c.project_id,u.firm_id,u.id]),403,'FORBIDDEN','Falta autorización económica de proyecto.');}
-export async function teamMember(sql:Sql,u:User,c:Row,id:string,roles=['lawyer','assistant']){
+export async function teamMember(sql:Sql,u:User,c:Row,id:string,roles=['lawyer','assistant','manager','superadmin']){
   const member=await one(sql,'SELECT * FROM users WHERE id=$1 AND firm_id=$2 AND active',[id,u.firm_id]);requireThat(member&&roles.includes(member.role),422,'INVALID_TEAM','La cuenta no es compatible con la función.');
   const scope=caseScope(member as User);requireThat(await one(sql,`SELECT c.id FROM cases c WHERE c.id=$${scope.values.length+1} AND ${scope.clause}`,[...scope.values,c.id]),422,'INVALID_TEAM','La cuenta no tiene acceso vigente.');return member;
 }

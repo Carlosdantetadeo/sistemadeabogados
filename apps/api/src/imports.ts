@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {Sql,Row,one} from './db.js';
-import {User,internal,direction,audit,version,activeAccount} from './policy.js';
+import {User,internal,direction,audit,version,activeAccount,practicing} from './policy.js';
 import {Storage} from './storage.js';
 import {missing,requireThat} from './errors.js';
 import {enqueue} from './jobs.js';
@@ -41,14 +41,14 @@ export class Imports {
    let client=await one(sql,'SELECT * FROM clients WHERE firm_id=$1 AND name=$2',[u.firm_id,first.clientName]);
    if(!client){requireThat(direction(u),403,'CLIENT_CREATION_REQUIRED','Un gerente debe habilitar el cliente.');const cid=randomUUID();await sql.query("INSERT INTO clients(id,firm_id,name,type) VALUES($1,$2,$3,'person')",[cid,u.firm_id,first.clientName]);client={id:cid};}
    else if(!direction(u))requireThat(await one(sql,'SELECT 1 FROM client_creation_grants WHERE firm_id=$1 AND client_id=$2 AND user_id=$3',[u.firm_id,client.id,u.id]),403,'CLIENT_NOT_ENABLED','Cliente no habilitado.');
-   await activeAccount(sql,u,first.partnerId,['manager','superadmin']);await activeAccount(sql,u,first.leadId,['lawyer']);
+   const partnerId=first.partnerId||u.id;await activeAccount(sql,u,partnerId,practicing);await activeAccount(sql,u,first.leadId,practicing);
    const pid=randomUUID();
-   await sql.query("INSERT INTO projects(id,firm_id,client_id,code,name,status,owner_id,partner_id,lead_id,data) VALUES($1,$2,$3,$4,$5,'draft',$6,$7,$8,$9)",[pid,u.firm_id,client.id,first.projectCode,first.projectName,u.id,first.partnerId,first.leadId,JSON.stringify({importId:id})]);
+   await sql.query("INSERT INTO projects(id,firm_id,client_id,code,name,status,owner_id,partner_id,lead_id,data) VALUES($1,$2,$3,$4,$5,'draft',$6,$7,$8,$9)",[pid,u.firm_id,client.id,first.projectCode,first.projectName,u.id,partnerId,first.leadId,JSON.stringify({importId:id})]);
    for(const row of group){
     const d=row.data;
-    await activeAccount(sql,u,d.responsibleId,['lawyer']);await activeAccount(sql,u,d.followupId,['lawyer','assistant']);await activeAccount(sql,u,d.backupId,['lawyer','assistant']);requireThat(d.followupId!==d.backupId,422,'INVALID_TEAM','Equipo no válido.');
+    await activeAccount(sql,u,d.responsibleId,practicing);for(const k of ['followupId','backupId'])if(d[k])await activeAccount(sql,u,d[k],['lawyer','assistant','manager','superadmin']);requireThat(!d.followupId||d.followupId!==d.backupId,422,'INVALID_TEAM','Equipo no válido.');
     const caseId=randomUUID();
-    await sql.query("INSERT INTO cases(id,firm_id,project_id,code,title,type,status,responsible_id,followup_id,backup_id,data) VALUES($1,$2,$3,$4,$5,$6,'draft',$7,$8,$9,$10)",[caseId,u.firm_id,pid,'EXP-'+caseId.slice(0,8).toUpperCase(),d.caseTitle,d.caseType||'judicial',d.responsibleId,d.followupId,d.backupId,JSON.stringify({importId:id,sourceRow:row.row_number})]);
+    await sql.query("INSERT INTO cases(id,firm_id,project_id,code,title,type,status,responsible_id,followup_id,backup_id,data) VALUES($1,$2,$3,$4,$5,$6,'draft',$7,$8,$9,$10)",[caseId,u.firm_id,pid,'EXP-'+caseId.slice(0,8).toUpperCase(),d.caseTitle,d.caseType||'judicial',d.responsibleId,d.followupId||null,d.backupId||null,JSON.stringify({importId:id,sourceRow:row.row_number})]);
     if(d.dueOn){
      const nid=randomUUID(),did=randomUUID(),rev=randomUUID();
      await sql.query('INSERT INTO notices(id,firm_id,case_id,registered_by,received_at,data) VALUES($1,$2,$3,$4,now(),$5)',[nid,u.firm_id,caseId,u.id,JSON.stringify({source:'import',title:d.deadlineTitle||'Plazo importado',importId:id,sourceRow:row.row_number})]);

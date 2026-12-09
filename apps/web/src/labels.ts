@@ -26,3 +26,6 @@ export const isDirection = (r?: Role) => r === 'manager' || r === 'superadmin';
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || '··';
 export const fmtDate = (s?: string) => s ? new Intl.DateTimeFormat('es-PE', {day: '2-digit', month: 'short', year: 'numeric', timeZone: 'America/Lima'}).format(new Date(s.length === 10 ? s + 'T12:00:00Z' : s)) : '—';
 export const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Lima'}).format(new Date());
+
+/** Perfiles que pueden llevar un caso o un expediente (abogado líder, responsable legal): en un estudio pequeño, la dirección también ejerce. */
+export const practicing = (role?: string) => role === 'lawyer' || role === 'manager' || role === 'superadmin';
