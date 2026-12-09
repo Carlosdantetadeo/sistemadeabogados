@@ -42,11 +42,11 @@ with sync_playwright() as p:
     page.locator("dialog select[name=conflict]").select_option(label="Resuelto sin coincidencias")
     page.locator("dialog textarea").fill("Revisión ficticia documentada")
     page.locator("dialog button[type=submit]").click()
-    assert page.locator("dialog select[name=project]").input_value() == "PR-003"
+    assert page.locator("dialog select[name=project]").input_value() == "PR-004"
     page.locator("dialog input[name=name]").fill("Expediente de prueba")
     page.locator("dialog input[type=checkbox]").check()
     page.locator("dialog button[type=submit]").click()
-    assert page.evaluate("db.cases.at(-1).project") == "PR-003"
+    assert page.evaluate("db.cases.at(-1).project") == "PR-004"
     # Assistant upload requires a second, explicit confirmation and review.
     page.select_option("#role-select", "assistant")
     page.evaluate("go('documentos');uploadDoc()")

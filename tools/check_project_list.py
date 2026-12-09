@@ -12,7 +12,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto((root/'mockup/index.html').as_uri())
     page.evaluate('''() => {
-      for(let n=3;n<=32;n++){
+      for(let n=4;n<=32;n++){
         const id='PR-'+String(n).padStart(3,'0');
         db.projects.push({id,name:'Proyecto de volumen '+n,client:n<=28?'Cliente visible':'Cliente reservado',status:n%2?'Activo':'Suspendido',partner:'María Cárdenas',lead:n<=28?'Lucía Torres':'Diego Paredes',conflict:'Resuelto'});
         db.cases.push({id:'VOLUMEN-'+n,project:id,name:'Expediente de volumen '+n,client:'Cliente visible',stage:'Inicio',type:'Judicial',status:'Abierto',lawyer:'Lucía Torres',follow:'Paola Díaz',backup:'Diego Paredes',grants:n<=28?{lawyer:[...permissions.lawyer]}:{}});
@@ -46,29 +46,29 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Siguiente',exact=True).click()
     assert page.locator('.project-table tbody tr').count()==7
     assert '26–32 de 32' in page.locator('.pagination').inner_text()
-    page.get_by_role('button',name='Abrir proyecto Proyecto de volumen 26',exact=True).click()
+    page.get_by_role('button',name='Abrir asunto Proyecto de volumen 26',exact=True).click()
     assert page.locator('h1').inner_text()=='Proyecto de volumen 26'
-    page.get_by_role('button',name='← Volver a proyectos',exact=True).click()
+    page.get_by_role('button',name='← Volver a asuntos',exact=True).click()
     assert 'Página 2 de 2' in page.locator('.pagination').inner_text()
     page.locator('#project-query').fill('volumen 3')
-    assert page.locator('.project-table tbody tr').count()==4
+    assert page.locator('.project-table tbody tr').count()==3
     assert 'Página 1 de 1' in page.locator('.pagination').inner_text()
     page.locator('#project-status').select_option('Activo')
-    assert page.locator('.project-table tbody tr').count()==2
+    assert page.locator('.project-table tbody tr').count()==1
     page.locator('#project-query').fill('sin coincidencias')
     assert page.locator('.project-empty').is_visible()
     assert '0–0 de 0' in page.locator('.pagination').inner_text()
     page.select_option('#role-select','lawyer')
     page.evaluate("go('proyectos')")
     assert page.locator('#project-query').input_value()==''
-    assert '27 proyectos encontrados' in page.locator('#project-result-count').inner_text()
+    assert '27 asuntos encontrados' in page.locator('#project-result-count').inner_text()
     assert 'Cliente reservado' not in page.locator('#project-client').inner_text()
     page.evaluate("openProject('PR-032')")
     assert page.locator('h1').inner_text()=='Contenido no disponible'
     page.evaluate("openProject('PR-001')")
-    assert page.locator('.case-item').count()==2
-    page.evaluate("delete db.cases[0].grants.lawyer;render()")
     assert page.locator('.case-item').count()==1
+    page.evaluate("delete db.cases[0].grants.lawyer;render()")
+    assert page.locator('h1').inner_text()=='Contenido no disponible'
     page.select_option('#role-select','client')
     page.evaluate("go('proyectos')")
     assert page.locator('.project-table tbody tr').count()==1

@@ -11,7 +11,7 @@ La base funcional es SpecKit_Firma_Legal_v1.docx, incluidas sus observaciones. L
 | Tema | Regla unificada de esta versión |
 | --- | --- |
 | Acceso general del gerente y superadministrador | Gerente y superadministrador pueden consultar todos los expedientes de su estudio y gestionar sus accesos, sin concesión individual por expediente. Incluye consulta y descarga de documentos operativos e historial operativo. Economía, edición profesional, publicación y baja documental mantienen sus controles específicos. No se concede acceso a otro estudio. |
-| Proyecto y asunto | Son dos nombres de la misma unidad de trabajo. La interfaz usa «Proyecto»; cada proyecto agrupa uno o más expedientes. |
+| Proyecto y asunto | Son dos nombres de la misma unidad de trabajo. Decisión del usuario (2026-12-09): la interfaz usa «Asunto», porque «Proyecto» no se entiende en la práctica legal. Jerarquía: Cliente → Asunto → Expediente. Cada asunto es **Personal** o **Empresarial** (con la empresa del cliente) y tiene materia; un cliente puede tener varios asuntos de cada tipo. La ficha del cliente agrupa sus asuntos por tipo y, los empresariales, por empresa. En código, base de datos y API se mantiene el identificador técnico `project`. |
 | Costos y facturación | Se mantienen dentro de la versión inicial completa, como establece el Spec Kit. Se construyen después del núcleo operativo. |
 | Acceso económico | Se reserva a gerente o superadministrador, con permiso económico y alcance autorizado. Ser socio responsable o abogado líder no lo concede. |
 | Eliminación documental | Solo el superadministrador autorizado puede tramitar una baja. El borrado definitivo exige además retención cumplida y ausencia de bloqueos. |

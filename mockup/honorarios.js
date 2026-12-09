@@ -66,7 +66,7 @@ function clientFeeStrip(name){
 }
 function clientItem(name){
   const cs=visible().filter(c=>c.client===name),ps=new Set(cs.map(c=>c.project)),showFees=cs.some(econ);
-  return `<article class="list-item client-item"><div class="grow"><b>${esc(name)}</b><small>Persona · ${cs.length} expediente(s) · ${ps.size} proyecto(s) en tu ámbito</small>${showFees?clientFeeStrip(name):''}</div><div class="actions">${showFees?btn('Ver honorarios',`clientFeesModal(${jsArg(name)})`):''}${btn('Ver expedientes',`clientGo(${jsArg(name)},'expedientes')`,true)}${btn('Ver proyectos',`clientGo(${jsArg(name)},'proyectos')`,true)}</div></article>`;
+  return `<article class="list-item client-item"><div class="grow"><button class="link-button client-name" onclick="openClient(${jsArg(name)})">${esc(name)}</button><small>${esc(db.clientInfo?.[name]?.type||'Persona')} · ${[...ps].filter(id=>db.projects.find(p=>p.id===id)?.kind==='Personal').length} asunto(s) personal(es) · ${[...ps].filter(id=>db.projects.find(p=>p.id===id)?.kind==='Empresarial').length} empresarial(es) · ${cs.length} expediente(s)</small>${showFees?clientFeeStrip(name):''}</div><div class="actions">${btn('Abrir ficha',`openClient(${jsArg(name)})`)}${showFees?btn('Ver honorarios',`clientFeesModal(${jsArg(name)})`,true):''}${btn('Ver expedientes',`clientGo(${jsArg(name)},'expedientes')`,true)}${btn('Ver asuntos',`clientGo(${jsArg(name)},'proyectos')`,true)}</div></article>`;
 }
 function clientFeesModal(name){
   const cases=db.cases.filter(c=>c.client===name&&econ(c));
@@ -76,7 +76,7 @@ function clientFeesModal(name){
   const totals=clientFeeTotals(name).map(t=>`<div class="client-fee-row"><span class="client-fee-cur">${t.cur}</span><div><small>Pactado</small>${money(t.pact,t.cur)}${t.draftAmt?`<small>+ ${money(t.draftAmt,t.cur)} en borrador</small>`:''}</div><div><small>Cobrado</small>${money(t.received,t.cur)}</div><div><small>Por cobrar</small>${money(t.balance,t.cur)}</div><div><small>Vencido</small><span class="${t.overdue?'neg':''}">${money(t.overdue,t.cur)}</span></div></div>`).join('');
   modal('Honorarios · '+esc(name),`<div class="client-fees">${totals||note('Sin honorarios pactados.')}</div>`+rows+note('Totales por moneda, sin tipo de cambio. El cliente no ve esta información.')+`<div class="actions">${btn('Ver en resumen financiero',`closeModal();sumFilter={client:${jsArg(name)},caseId:'Todos',from:'',to:''};go('resumen')`,true)}</div>`,()=>closeModal());
 }
-// Desde Clientes se llega a los expedientes o proyectos de ESE cliente, no a la lista general.
+// Desde Clientes se llega a los expedientes o asuntos de ESE cliente, no a la lista general.
 function clientGo(name,target){
   if(target==='expedientes')Object.assign(caseListState,{role,q:'',status:'',project:'',lawyer:'',client:name,page:1,expanded:true});
   else Object.assign(projectListState,{role,query:'',client:name,lawyer:'',status:'',sort:'code',page:1});

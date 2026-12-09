@@ -12,7 +12,7 @@ Los identificadores son UUID generados por servidor. Las tablas de negocio lleva
 | User e Invitation | Persona, perfil, identidad externa, activo, versión de sesión; invitación con token almacenado como hash, caducidad y consumo |
 | Client y Party | Identificación, nombre, contacto y archivo; parte vinculada a proyecto o expediente con rol |
 | ClientMembership | Usuario cliente y empresa o persona representada; no concede acceso a expedientes |
-| Project y ProjectGrant | Cliente, código, descripción, estado, socio, líder; autorizaciones de metadatos y economía. El listado de proyectos se deriva del perfil de dirección o expedientes asignados vigentes; borradores propios tienen acceso explícito de creación. Índices para código, nombre, cliente, líder y estado según consulta medida; el total se calcula solo en el ámbito autorizado. |
+| Project y ProjectGrant | Se muestra como «Asunto». Cliente, código, descripción, tipo (personal/empresarial), empresa (obligatoria si es empresarial), materia, estado, socio, líder; autorizaciones de metadatos y economía. El listado de proyectos se deriva del perfil de dirección o expedientes asignados vigentes; borradores propios tienen acceso explícito de creación. Índices para código, nombre, cliente, líder y estado según consulta medida; el total se calcula solo en el ámbito autorizado. |
 | ConflictReview | Proyecto, revisión, resultado, resolutor, motivo y referencias restringidas |
 | Case | Proyecto, código, número, órgano, tipo, etapa, estado, padre, fechas y versión |
 | CaseAssignment | Persona, cuenta, función, inicio, fin, otorgante, motivo y periodo anterior |
