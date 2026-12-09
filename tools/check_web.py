@@ -63,7 +63,7 @@ try:
             def ok(d, s=200): route.fulfill(status=s, json=d, headers=cors)
             if path == '/auth/v1/token': return ok({'access_token': 'aal1', 'user': {'factors': []}}) if body.get('password') == 'clave-correcta' else ok({'msg': 'Invalid login credentials'}, 400)
             if path == '/auth/v1/user': return ok({'factors': []})
-            if path == '/auth/v1/factors': return ok({'id': 'f1', 'totp': {'qr_code': 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>', 'secret': 'SECRETO'}})
+            if path == '/auth/v1/factors': return ok({'id': 'f1', 'totp': {'qr_code': 'data:image/svg+xml;utf-8,<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect fill="#ffffff" width="40" height="40"/><path fill="#000000" d="M4 4h12v12H4z"/></svg>', 'secret': 'SECRETO'}})
             if path.endswith('/challenge'): return ok({'id': 'c1'})
             if path.endswith('/verify'): return ok({'access_token': 'aal2'}) if body.get('code') == '123456' else ok({'msg': 'Invalid TOTP code entered'}, 422)
             ok({}, 404)
@@ -77,6 +77,8 @@ try:
         page.get_by_label('Contraseña', exact=True).fill('clave-correcta'); page.get_by_role('button', name='Entrar').click()
         expect(page.get_by_role('heading', name='Activa la verificación en dos pasos')).to_be_visible()
         expect(page.get_by_text('SECRETO')).to_be_visible()
+        page.wait_for_timeout(300)
+        assert page.locator('.live-qr img').evaluate('i => i.complete && i.naturalWidth > 0'), 'El código QR no se dibuja'  # Supabase envía el SVG sin codificar
         page.get_by_label('Código de 6 dígitos', exact=True).fill('000000'); page.get_by_role('button', name='Activar y entrar').click()
         expect(page.get_by_role('alert')).to_contain_text('Código incorrecto')
         page.get_by_label('Código de 6 dígitos', exact=True).fill('123456'); page.get_by_role('button', name='Activar y entrar').click()

@@ -44,11 +44,23 @@ async function exchange(accessToken: string) {
   catch (e) { const err = e as ApiError; if (exchangeErrors[err.code]) throw new ApiError(err.status, err.code, exchangeErrors[err.code]!); throw e; }
 }
 
+/**
+ * Supabase entrega el QR como «data:image/svg+xml;utf-8,<svg …>» sin codificar: los «#» de los colores
+ * cortan la URL y la imagen queda en blanco. Se vuelve a codificar el SVG.
+ */
+export function qrDataUrl(raw: string) {
+  const m = raw.match(/^data:image\/svg\+xml;(?:utf-?8|charset=utf-?8),(.*)$/is);
+  if (!m) return raw;
+  let svg = m[1]!;
+  try { svg = decodeURIComponent(svg); } catch { /* ya venía sin codificar */ }
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 async function enroll(token: string): Promise<Enrollment> {
   const u = await call<{ factors?: Factor[] }>('/user', {method: 'GET', token});
   for (const f of (u.factors || []).filter(f => f.status !== 'verified')) await call('/factors/' + f.id, {method: 'DELETE', token}).catch(() => undefined);
   const e = await call<{ id: string; totp: { qr_code: string; secret: string } }>('/factors', {token, body: {factor_type: 'totp', friendly_name: 'LeixDei ' + new Date().toISOString().slice(0, 16)}});
-  return {factorId: e.id, qr: e.totp.qr_code, secret: e.totp.secret};
+  return {factorId: e.id, qr: qrDataUrl(e.totp.qr_code), secret: e.totp.secret};
 }
 
 /** Paso 1: correo y contraseña. Decide si falta MFA (verificar o registrar) o si ya hay sesión. */
