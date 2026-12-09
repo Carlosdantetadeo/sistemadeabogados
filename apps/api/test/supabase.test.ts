@@ -12,6 +12,7 @@ test('Supabase exchange verifies JWT and server user; local profile and aal2 gov
   globalThis.fetch=async()=>new Response(JSON.stringify({id:'supabase-manager',email:'manager@example.test',email_confirmed_at:new Date().toISOString(),user_metadata:{role:'superadmin'}}));
   const sign=(aal:string)=>new SignJWT({aal,email:'manager@example.test',role:'authenticated'}).setProtectedHeader({alg:'HS256'}).setIssuer(process.env.SUPABASE_URL+'/auth/v1').setAudience('authenticated').setSubject('supabase-manager').setIssuedAt().setExpirationTime('1h').sign(Buffer.from(process.env.SUPABASE_JWT_SECRET!));
   const server=x.app.getHttpServer();
+  const config=await request(server).get('/auth/supabase/config').expect(200);assert.deepEqual(config.body,{url:'https://legal-test.supabase.co',publishableKey:'test-public-key'});assert.equal(config.headers['cache-control'],'no-store');
   await request(server).post('/auth/supabase/exchange').set('Origin',process.env.APP_ORIGIN!).send({accessToken:await sign('aal1')}).expect(403);
   const success=await request(server).post('/auth/supabase/exchange').set('Origin',process.env.APP_ORIGIN!).send({accessToken:await sign('aal2')}).expect(200);
   const cookies=success.headers['set-cookie'].map((c:string)=>c.split(';')[0]).join('; ');
@@ -19,6 +20,9 @@ test('Supabase exchange verifies JWT and server user; local profile and aal2 gov
   await request(server).post('/auth/supabase/exchange').set('Origin','https://untrusted.example').send({accessToken:await sign('aal2')}).expect(403);
   await request(server).post('/auth/supabase/exchange').set('Origin',process.env.APP_ORIGIN!).send({accessToken:'forged.jwt.token'}).expect(401);
  }finally{globalThis.fetch=prior;delete process.env.SUPABASE_URL;delete process.env.SUPABASE_PUBLISHABLE_KEY;delete process.env.SUPABASE_JWT_SECRET;await x.close();}
+});
+test('Supabase config is unavailable when Auth is not configured',async()=>{
+ const x=await setup();try{await request(x.app.getHttpServer()).get('/auth/supabase/config').expect(503);}finally{await x.close();}
 });
 test('Supabase browser roles cannot query backend tables through the Data API',async()=>{
  const x=await setup();try{

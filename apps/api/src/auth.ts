@@ -27,6 +27,12 @@ export class Auth {
   async rateLimit(bucket:string,maximum=120){const result=await this.db.query(`INSERT INTO rate_limits(bucket,window_start,hits) VALUES($1,date_trunc('minute',now()),1) ON CONFLICT(bucket) DO UPDATE SET hits=CASE WHEN rate_limits.window_start<date_trunc('minute',now()) THEN 1 ELSE rate_limits.hits+1 END,window_start=date_trunc('minute',now()) RETURNING hits`,[hash(bucket)]);requireThat(result.rows[0].hits<=maximum,429,'RATE_LIMIT','Demasiadas solicitudes. Inténtalo más tarde.');}
   async handle(req:Request,res:Response){
     res.setHeader('Cache-Control','no-store');
+    // Datos públicos que el navegador necesita para iniciar sesión en Supabase Auth: la URL y la clave publicable (nunca una clave de servidor).
+    if(req.path==='/auth/supabase/config'&&req.method==='GET'){
+      const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
+      requireThat(base&&key&&new URL(base).protocol==='https:',503,'SUPABASE_NOT_CONFIGURED','Supabase Auth no está configurado.');
+      res.json({url:base.replace(/\/$/,''),publishableKey:key});return;
+    }
     if(req.path==='/auth/supabase/exchange'&&req.method==='POST'){
       requireThat(req.headers.origin===process.env.APP_ORIGIN,403,'INVALID_ORIGIN','Origen no permitido.');await this.rateLimit('supabase-login:'+req.ip,20);
       const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
