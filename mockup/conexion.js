@@ -72,9 +72,9 @@ async function liveMfaEnroll(token){
     $('#dialog-form button[type=submit]').textContent='Activar y entrar';
   }catch(err){fail(loginErrors[err.code]||err.message);}
 }
-async function liveSignedIn(){closeModal();live.on=true;sessionStorage.setItem('leixdei-live','1');await liveRefresh();toast('Sesión iniciada. Ves los casos reales del estudio.');}
+async function liveSignedIn(){closeModal();live.on=true;sessionStorage.setItem('leixdei-live','1');view='proyectos';await liveRefresh();toast('Sesión iniciada. Ves los casos reales del estudio.');}
 async function liveLogout(){try{await api('/auth/logout',{method:'POST'});}catch{}live.me=null;live.on=false;sessionStorage.removeItem('leixdei-live');live.projects=[];live.users=live.clients=null;render();toast('Sesión del estudio cerrada.');}
-function liveUse(on){live.on=on;on?sessionStorage.setItem('leixdei-live','1'):sessionStorage.removeItem('leixdei-live');if(on&&!live.me)return liveLogin();if(on)liveRefresh();else render();}
+function liveUse(on){live.on=on;sessionStorage.setItem('leixdei-live',on?'1':'0');if(on&&!live.me)return liveLogin();if(on)liveRefresh();else render();}
 
 const liveProject=p=>({id:p.id,code:p.code,name:p.name,client:p.clientName,clientId:p.clientId,kind:liveKind[p.kind]||'',kindRaw:p.kind,company:p.companyName||'',matter:p.matter||'',status:liveStatus[p.status]||p.status,statusRaw:p.status,lead:p.leadName,leadId:p.leadId,partnerId:p.partnerId,version:p.version,live:true});
 async function liveRefresh(){
@@ -85,7 +85,8 @@ async function liveRefresh(){
   }catch(e){live.checked=true;if(e.status!==401)live.error=e.message;}
   live.loading=false;render();
 }
-async function liveCheck(){try{live.me=await api('/me');}catch{live.me=null;}live.checked=true;if(live.me&&live.on)return liveRefresh();if(live.on&&!live.me){live.on=false;sessionStorage.removeItem('leixdei-live');}render();}
+// Con una sesión vigente del estudio, el sitio abre directamente los datos reales.
+async function liveCheck(){try{live.me=await api('/me');}catch{live.me=null;}live.checked=true;if(live.me&&sessionStorage.getItem('leixdei-live')!=='0'){live.on=true;return liveRefresh();}if(live.on&&!live.me){live.on=false;sessionStorage.removeItem('leixdei-live');}render();}
 
 function liveBar(){
   if(role==='client')return '';
@@ -158,4 +159,18 @@ function liveActivate(id){
     }catch(e){fail(e.message);}
   });
 }
+// Cabecera y aviso superior: acceso visible desde cualquier pantalla y estado claro de qué es real.
+const demoBanner=document.querySelector('.demo-banner')?.innerHTML||'';
+function liveChrome(){
+  const head=document.querySelector('.head-actions');if(!head)return;
+  let box=document.getElementById('live-head');if(!box){box=document.createElement('div');box.id='live-head';box.className='live-head';head.prepend(box);}
+  box.innerHTML=liveMode()?`<span class="live-dot on" aria-hidden="true"></span><span class="live-who">${esc(live.me.user.name)}</span><button class="button secondary" onclick="liveLogout()">Salir</button>`
+    :live.me?`<button class="button" onclick="liveUse(true);go('proyectos')">Ver datos reales</button>`
+    :`<button class="button" onclick="liveLogin()">Entrar al estudio</button>`;
+  const banner=document.querySelector('.demo-banner');if(!banner)return;
+  banner.classList.toggle('live',liveMode());
+  banner.innerHTML=liveMode()?`ESTUDIO CONECTADO <span>Casos con datos reales · Las demás pantallas siguen con datos de demostración</span>`:demoBanner;
+}
+const renderDemo=render;
+render=function(){renderDemo();liveChrome();};
 liveCheck();
