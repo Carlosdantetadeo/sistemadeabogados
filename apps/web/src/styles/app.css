@@ -52,3 +52,6 @@ fieldset.actions-grid .check{margin:4px 0}
 #content:focus{outline:none}
 @media(max-width:760px){header .crumb{display:block}.head-actions .today{display:none}}
 @media(max-width:560px){.filters-grid{grid-template-columns:1fr 1fr;gap:10px}.filters-grid .grow{grid-column:1/-1}.filters-grid select{font-size:13px;padding:8px}}
+.enroll-steps{margin:10px 0;padding-left:20px;font-size:13px;line-height:1.5;color:#3f5547}.enroll-steps li{margin:4px 0}
+.enroll-manual{font-size:13px;color:#3f5547;margin:6px 0 10px}.enroll-manual summary{cursor:pointer;color:var(--green);font-weight:600;min-height:32px;display:flex;align-items:center}
+.enroll-manual .live-secret code{font-size:14px;letter-spacing:.5px;display:inline-block;margin-right:8px}

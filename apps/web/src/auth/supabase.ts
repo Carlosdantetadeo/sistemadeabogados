@@ -45,22 +45,21 @@ async function exchange(accessToken: string) {
 }
 
 /**
- * Supabase entrega el QR como «data:image/svg+xml;utf-8,<svg …>» sin codificar: los «#» de los colores
- * cortan la URL y la imagen queda en blanco. Se vuelve a codificar el SVG.
+ * El QR se genera aquí a partir del enlace estándar otpauth:// (no se usa la imagen de Supabase,
+ * que llega en un formato que algunos navegadores no dibujan).
  */
-export function qrDataUrl(raw: string) {
-  const m = raw.match(/^data:image\/svg\+xml;(?:utf-?8|charset=utf-?8),(.*)$/is);
-  if (!m) return raw;
-  let svg = m[1]!;
-  try { svg = decodeURIComponent(svg); } catch { /* ya venía sin codificar */ }
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+export function otpauthUri(secret: string, account: string, uri?: string) {
+  if (uri && uri.startsWith('otpauth://')) return uri;
+  return `otpauth://totp/${encodeURIComponent('LeixDei:' + account)}?secret=${encodeURIComponent(secret)}&issuer=LeixDei&algorithm=SHA1&digits=6&period=30`;
 }
 
-async function enroll(token: string): Promise<Enrollment> {
+async function enroll(token: string, email: string): Promise<Enrollment> {
   const u = await call<{ factors?: Factor[] }>('/user', {method: 'GET', token});
   for (const f of (u.factors || []).filter(f => f.status !== 'verified')) await call('/factors/' + f.id, {method: 'DELETE', token}).catch(() => undefined);
-  const e = await call<{ id: string; totp: { qr_code: string; secret: string } }>('/factors', {token, body: {factor_type: 'totp', friendly_name: 'LeixDei ' + new Date().toISOString().slice(0, 16)}});
-  return {factorId: e.id, qr: qrDataUrl(e.totp.qr_code), secret: e.totp.secret};
+  const e = await call<{ id: string; totp: { qr_code: string; secret: string; uri?: string } }>('/factors', {token, body: {factor_type: 'totp', friendly_name: 'LeixDei ' + new Date().toISOString().slice(0, 16), issuer: 'LeixDei'}});
+  const {toDataURL} = await import('qrcode');
+  const qr = await toDataURL(otpauthUri(e.totp.secret, email.trim(), e.totp.uri), {errorCorrectionLevel: 'M', margin: 2, width: 240});
+  return {factorId: e.id, qr, secret: e.totp.secret};
 }
 
 /** Paso 1: correo y contraseña. Decide si falta MFA (verificar o registrar) o si ya hay sesión. */
@@ -69,7 +68,7 @@ export async function signIn(email: string, password: string): Promise<LoginStep
   const factor = (s.user?.factors || []).find(f => f.factor_type === 'totp' && f.status === 'verified');
   if (factor) return {kind: 'mfa', token: s.access_token, factorId: factor.id};
   try { await exchange(s.access_token); return {kind: 'done'}; }
-  catch (e) { if ((e as ApiError).code === 'MFA_REQUIRED') return {kind: 'enroll', token: s.access_token, enrollment: await enroll(s.access_token)}; throw e; }
+  catch (e) { if ((e as ApiError).code === 'MFA_REQUIRED') return {kind: 'enroll', token: s.access_token, enrollment: await enroll(s.access_token, email)}; throw e; }
 }
 
 /** Paso 2: código TOTP de la app (para un factor ya registrado o recién creado). */

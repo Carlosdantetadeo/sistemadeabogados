@@ -9,6 +9,7 @@ export function Login() {
   const [step, setStep] = useState<Step>({kind: 'password'});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const focusRef = useRef<HTMLInputElement>(null);
   useEffect(() => { document.title = 'Entrar · LeixDei'; focusRef.current?.focus(); }, [step.kind]);
 
@@ -53,9 +54,18 @@ export function Login() {
       </form>}
       {step.kind === 'enroll' && <form onSubmit={submitCode}>
         <h1>Activa la verificación en dos pasos</h1>
-        <p className="login-help">Escanea este código con Google Authenticator, Microsoft Authenticator o Authy y escribe el código que muestra.</p>
+        <ol className="enroll-steps">
+          <li>Instala en tu celular <strong>Google Authenticator</strong> o <strong>Microsoft Authenticator</strong> (gratis).</li>
+          <li>En la app pulsa <strong>+</strong> → <strong>Escanear un código QR</strong> y apunta a este código:</li>
+        </ol>
         <div className="live-qr"><img alt="Código QR para registrar LeixDei en tu app de autenticación" src={step.enrollment.qr} /></div>
-        <p className="live-secret">¿No puedes escanear? Clave: <code>{step.enrollment.secret}</code></p>
+        <details className="enroll-manual">
+          <summary>¿No puedes escanear? Escribe la clave a mano</summary>
+          <p>En la app pulsa <strong>+</strong> → <strong>Ingresar clave de configuración</strong>. Nombre: <strong>LeixDei</strong>. Clave (sin espacios), tipo <strong>basado en el tiempo</strong>:</p>
+          <p className="live-secret"><code>{step.enrollment.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
+            <button className="link-button" type="button" onClick={() => { void navigator.clipboard?.writeText(step.enrollment.secret).then(() => setCopied(true)); }}>{copied ? 'Copiada' : 'Copiar clave'}</button></p>
+        </details>
+        <ol className="enroll-steps" start={3}><li>Escribe aquí el código de 6 dígitos que muestra la app para LeixDei (cambia cada 30 segundos).</li></ol>
         {codeField}
         <p className="form-error" role="alert">{error}</p>
         <button className="button wide" type="submit" disabled={busy}>{busy ? 'Verificando…' : 'Activar y entrar'}</button>
