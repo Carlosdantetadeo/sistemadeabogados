@@ -11,6 +11,8 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 API_PORT, WEB_PORT = 3100, 4173
 WEB = f'http://127.0.0.1:{WEB_PORT}'
+from datetime import datetime, timedelta, timezone as _tz
+TODAY_PLUS_5 = (datetime.now(_tz(timedelta(hours=-5))) + timedelta(days=5)).strftime('%Y-%m-%d')
 NPX = 'npx.cmd' if os.name == 'nt' else 'npx'
 
 
@@ -78,7 +80,7 @@ try:
             if path.endswith('/verify'): return ok({'access_token': 'aal2'}) if body.get('code') == '123456' else ok({'msg': 'Invalid TOTP code entered'}, 422)
             ok({}, 404)
         page.route(SUPA + '/**', supa)
-        page.goto(WEB + '/casos')
+        page.goto(WEB + '/')
         expect(page.get_by_role('heading', name='Entrar al estudio')).to_be_visible()
         assert 'PROTOTIPO' not in page.content() and 'Simular perfil' not in page.content()
         page.get_by_label('Correo', exact=True).fill('maria@estudio.pe'); page.get_by_label('Contraseña', exact=True).fill('mala')
@@ -94,12 +96,13 @@ try:
         page.get_by_label('Código de 6 dígitos', exact=True).fill('000000'); page.get_by_role('button', name='Activar y entrar').click()
         expect(page.get_by_role('alert')).to_contain_text('Código incorrecto')
         page.get_by_label('Código de 6 dígitos', exact=True).fill('123456'); page.get_by_role('button', name='Activar y entrar').click()
-        expect(page.get_by_role('heading', name='Casos', exact=True)).to_be_visible()
+        expect(page.get_by_role('heading', name='Agenda', exact=True)).to_be_visible()
+        expect(page.get_by_text('Nada pendiente en este periodo')).to_be_visible()
         expect(page.locator('.sidebar')).to_contain_text('María Cárdenas')
         expect(page.locator('.sidebar')).to_contain_text('Gerente')
-        expect(page.get_by_text('Aún no hay casos')).to_be_visible()
-        nav = page.locator('nav[aria-label="Navegación principal"]').inner_text()
-        assert [x.strip() for x in nav.split('\n') if x.strip()] == ['CARTERA', 'Clientes', 'Casos', 'Expedientes'] or 'Cartera' in nav, nav
+        nav = [x.strip().lower() for x in page.locator('nav[aria-label="Navegación principal"]').inner_text().split('\n') if x.strip()]
+        assert nav == ['trabajo diario', 'agenda', 'casillas electrónicas', 'cartera', 'clientes', 'casos', 'expedientes'], nav
+        page.get_by_role('link', name='Casos').click(); expect(page.get_by_text('Aún no hay casos')).to_be_visible()
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/casos-vacio.png'))
 
         # ---------- Cliente → caso empresarial → conflictos → expediente ----------
@@ -227,7 +230,40 @@ try:
         page.get_by_label('Buscar clientes', exact=True).fill('Cobro'); expect(page.locator('.client-item')).to_have_count(1)
         expect(page.locator('.client-item')).to_contain_text('Cobro de facturas impagas')
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/clientes.png'))
-        for path in ('/clientes', '/casos', '/expedientes', case_url.replace(WEB, '')):
+        # ---------- Etapa 2: actuaciones, tareas, plazos, audiencias, historial, agenda y casillas ----------
+        page.goto(case_url); page.get_by_role('tab', name='Actuaciones').click()
+        page.get_by_role('button', name='Registrar actuación').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Título', exact=True).fill('Demanda presentada'); dlg.get_by_label('Descripción', exact=True).fill('Se presentó la demanda de obligación de dar suma de dinero.')
+        dlg.get_by_label('Próximo paso (opcional)', exact=True).fill('Esperar admisión'); dlg.get_by_role('button', name='Registrar').click()
+        expect(page.locator('.timeline')).to_contain_text('Demanda presentada'); expect(page.locator('.timeline')).to_contain_text('Próximo paso: Esperar admisión')
+        page.get_by_role('tab', name='Tareas').click(); page.get_by_role('button', name='Nueva tarea').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Tarea', exact=True).fill('Preparar anexos'); dlg.get_by_label('Prioridad', exact=True).select_option('high'); dlg.get_by_role('button', name='Crear tarea').click()
+        task = page.locator('.task-item').filter(has_text='Preparar anexos'); expect(task).to_contain_text('Prioridad alta'); expect(task).to_contain_text('Vence hoy')
+        task.get_by_role('button', name='Empezar').click(); expect(task).to_contain_text('En curso')
+        page.get_by_role('tab', name='Plazos').click(); page.get_by_role('button', name='Registrar notificación').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Qué se notificó', exact=True).fill('Resolución 2: admite la demanda')
+        dlg.get_by_label('Qué hay que hacer', exact=True).fill('Absolver excepciones'); dlg.get_by_label('Vence el', exact=True).fill(TODAY_PLUS_5)
+        dlg.get_by_label('Fundamento (norma o resolución y cómputo)', exact=True).fill('Art. 554 CPC: 3 días')
+        dlg.get_by_label('Responsable', exact=True).select_option(label='María Cárdenas · Gerente')
+        assert_aligned(dlg, 'Registrar notificación'); dlg.screenshot(path=str(ROOT / 'apps/web/screenshots/form-notificacion.png'))
+        dlg.get_by_role('button', name='Registrar').click()
+        dl = page.locator('.deadline-item').filter(has_text='Absolver excepciones'); expect(dl).to_contain_text('Vigente'); expect(dl.locator('.deadline-days')).to_contain_text('5')
+        expect(page.locator('.list-item').filter(has_text='Resolución 2: admite la demanda')).to_contain_text('1 plazo(s)')
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/plazos.png'))
+        page.get_by_role('tab', name='Audiencias').click(); page.get_by_role('button', name='Programar').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Audiencia o diligencia', exact=True).fill('Audiencia única'); dlg.get_by_label('Fecha y hora', exact=True).fill(TODAY_PLUS_5 + 'T10:30'); dlg.get_by_role('button', name='Programar').click()
+        expect(page.locator('.list-item').filter(has_text='Audiencia única')).to_be_visible()
+        page.get_by_role('tab', name='Historial').click(); hist = page.locator('.timeline')
+        for t in ('Creó el expediente', 'Registró una actuación', 'Creó una tarea', 'Registró un plazo', 'Programó una audiencia'): expect(hist).to_contain_text(t)
+        page.get_by_role('link', name='Agenda').click(); page.get_by_role('button', name='Todo el estudio').click()
+        for t in ('Preparar anexos', 'Absolver excepciones', 'Audiencia única', '10:30'): expect(page.locator('#content')).to_contain_text(t)
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/agenda.png'))
+        page.get_by_role('link', name='Casillas electrónicas').click(); page.get_by_role('button', name='Nueva casilla').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Nombre de la casilla', exact=True).fill('SINOE María Cárdenas'); dlg.get_by_role('button', name='Registrar casilla').click()
+        box = page.locator('.list-item').filter(has_text='SINOE María Cárdenas'); expect(box).to_contain_text('Pendiente de revisar hoy')
+        box.get_by_role('button', name='Confirmar revisión de hoy').click(); dlg = page.locator('dialog[open]'); dlg.get_by_label('Notificaciones nuevas', exact=True).fill('2'); dlg.get_by_role('button', name='Confirmar revisión').click()
+        expect(box).to_contain_text('Revisada hoy · 2 notificación(es)')
+        for path in ('/agenda', '/casillas', '/clientes', '/casos', '/expedientes', case_url.replace(WEB, ''), case_url.replace(WEB, '') + '?tab=plazos', case_url.replace(WEB, '') + '?tab=tareas'):
             page.goto(WEB + path); page.locator('h1').wait_for(); no_overflow(page, path)
         page.set_viewport_size({'width': 390, 'height': 844}); page.goto(WEB + '/casos'); page.locator('h1').wait_for()
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/casos-movil.png'))
@@ -259,7 +295,7 @@ try:
         ctx.close()
         browser.close()
     assert not errors, errors
-    print('PASS: web etapa 1 — acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
+    print('PASS: web etapas 1 y 2a — agenda, casillas, actuaciones, tareas, plazos, audiencias, historial; acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
 finally:
     for proc in (web, api):
         # En Windows npx abre un proceso hijo: se cierra todo el árbol.

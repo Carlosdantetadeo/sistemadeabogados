@@ -8,6 +8,7 @@ import {actionLabel, caseStatusLabel, caseTypeLabel, fmtDate, functionLabel, isD
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Page, Pager, Reason, Tag, invalid, useLoad, useToast, Select} from '../ui';
 import {CaseStatusTag, KindTag} from './Clients';
 import {ProjectLink} from './Projects';
+import {ActivitiesTab, DeadlinesTab, HearingsTab, HistoryTab, TasksTab} from './Work';
 
 const PER_PAGE = 25;
 const nextStatus: Record<CaseStatus, CaseStatus[]> = {draft: ['open'], open: ['in_progress', 'suspended', 'closed'], in_progress: ['suspended', 'closed'], suspended: ['in_progress', 'closed'], closed: ['in_progress']};
@@ -61,12 +62,17 @@ export function CasesPage() {
   </Page>;
 }
 
+type Tab = 'ficha' | 'actuaciones' | 'tareas' | 'plazos' | 'audiencias' | 'historial' | 'equipo';
+const tabs: [Tab, string][] = [['ficha', 'Resumen'], ['actuaciones', 'Actuaciones'], ['tareas', 'Tareas'], ['plazos', 'Plazos'], ['audiencias', 'Audiencias'], ['historial', 'Historial'], ['equipo', 'Equipo y permisos']];
+
 export function CaseDetailPage() {
   const {id = ''} = useParams();
   const {me, staffName} = useSession();
   const toast = useToast();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'ficha' | 'equipo'>('ficha');
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get('tab') as Tab) || 'ficha';
+  const setTab = (t: Tab) => setParams(t === 'ficha' ? {} : {tab: t}, {replace: true});
   const [dialog, setDialog] = useState<'' | 'edit' | 'status' | 'grant' | 'transfer' | {revoke: GrantView}>('');
   const data = useLoad(async s => {
     const c = await api.get<CaseView>('/cases/' + id, s);
@@ -88,7 +94,7 @@ export function CaseDetailPage() {
       description={<>{c.code}{project && <> · <Link to={'/casos/' + project.id}>{project.name}</Link> · <Link to={'/clientes/' + project.clientId}>{project.clientName}</Link></>}</>}
       actions={<><Button secondary onClick={() => setDialog('edit')}>Editar</Button><Button secondary onClick={() => setDialog('status')}>Cambiar estado</Button><Button secondary onClick={() => navigate('/expedientes')}>← Expedientes</Button></>}>
       <div className="tabs" role="tablist" aria-label="Secciones del expediente">
-        {([['ficha', 'Resumen'], ['equipo', 'Equipo y permisos']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {tab === 'ficha' && <>
         <Card title="Ficha del expediente"><div className="meta-grid">
@@ -103,8 +109,13 @@ export function CaseDetailPage() {
           <div><small>Suplente</small>{staffName(c.backupId)}</div>
           <div><small>Código</small>{c.code}</div>
         </div></Card>
-        <Note>Documentos, actuaciones, plazos y tareas del expediente llegan en la etapa 2.</Note>
+        <Note>Los documentos del expediente llegan en la siguiente entrega de la etapa 2.</Note>
       </>}
+      {tab === 'actuaciones' && <ActivitiesTab caseId={c.id} />}
+      {tab === 'tareas' && <TasksTab caseId={c.id} />}
+      {tab === 'plazos' && <DeadlinesTab caseId={c.id} />}
+      {tab === 'audiencias' && <HearingsTab caseId={c.id} />}
+      {tab === 'historial' && <HistoryTab caseId={c.id} />}
       {tab === 'equipo' && <Async state={team} loadingText="Cargando equipo…">{({grants}) => <>
         <Card title="Equipo vigente" action={canManage && <Button secondary onClick={() => setDialog('transfer')}>Transferir responsable</Button>}>
           {current.length ? current.map(a => <div className="list-item" key={a.id}><div className="grow"><b>{staffName(a.userId)}</b><small>{functionLabel[a.function] ?? a.function} · desde {fmtDate(a.validFrom)}{a.validUntil ? ' hasta ' + fmtDate(a.validUntil) : ''}</small></div></div>) : <Note>Sin asignaciones vigentes.</Note>}

@@ -65,3 +65,19 @@ dialog .form-grid{align-items:end;gap:0 16px}
 dialog .form-grid .field{min-width:0}
 dialog .link-button{margin:-6px 0 12px}
 .advanced{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;padding:0 14px}.advanced summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--green)}.advanced[open]{padding-bottom:4px}
+/* Etapa 2: trabajo diario */
+.tag.red{background:#fbe9e6;color:#8c3326}
+.activity-text{margin:6px 0;font-size:13.5px;line-height:1.6;white-space:pre-wrap;color:var(--ink)}
+.timeline-item .link-button{min-height:0;padding:0;font-size:inherit}
+.deadline-item{align-items:center}
+.deadline-days{width:64px;flex:none;text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 4px;background:#f4f7f4;color:var(--green)}
+.deadline-days b{display:block;font:600 22px 'Playfair Display',serif;line-height:1.1}.deadline-days small{font-size:10.5px;margin:0;color:inherit}
+.deadline-days.soon{background:#fcf0d9;color:#805b22;border-color:#ecd3a5}.deadline-days.late{background:#fbe9e6;color:#8c3326;border-color:#efc4bc}
+.segmented{display:inline-flex;border:1px solid #cbd8ce;border-radius:8px;overflow:hidden;background:white}
+.segmented button{border:0;background:white;color:#40594a;padding:8px 14px;font-size:13px;min-height:42px}
+.segmented button+button{border-left:1px solid #cbd8ce}.segmented button.active{background:var(--green);color:white}
+.agenda-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.agenda-item{align-items:flex-start}.agenda-time{width:62px;flex:none;font-weight:600;color:var(--green);font-size:13px;padding-top:2px}
+.agenda-overdue{border-color:#efc4bc}.agenda-overdue .card-head h2{color:#8c3326}
+.task-item .actions,.deadline-item .actions{justify-content:flex-end}
+@media(max-width:620px){.deadline-item .actions,.task-item .actions{flex-basis:100%}.segmented button{padding:8px 10px;font-size:12.5px}.agenda-time{width:48px}}

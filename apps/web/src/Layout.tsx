@@ -15,7 +15,8 @@ export function Layout() {
   const internal = me.user.role !== 'client';
   // Solo se muestran las secciones que ya trabajan con datos reales del estudio.
   const groups: Group[] = internal
-    ? [{label: 'Cartera', items: [{to: '/clientes', label: 'Clientes'}, {to: '/casos', label: 'Casos'}, {to: '/expedientes', label: 'Expedientes'}]}]
+    ? [{label: 'Trabajo diario', items: [{to: '/agenda', label: 'Agenda'}, {to: '/casillas', label: 'Casillas electrónicas'}]},
+       {label: 'Cartera', items: [{to: '/clientes', label: 'Clientes'}, {to: '/casos', label: 'Casos'}, {to: '/expedientes', label: 'Expedientes'}]}]
     : [{label: 'Mi portal', items: [{to: '/portal', label: 'Mis expedientes'}]}];
   const section = groups.flatMap(g => g.items).find(i => location.pathname.startsWith(i.to))?.label ?? 'Inicio';
 

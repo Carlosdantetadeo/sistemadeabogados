@@ -6,7 +6,7 @@
 - Contrato OpenAPI v2 de diseño con esquemas de solicitud/respuesta por dominio y proyección separada de portal.
 - Mockup HTML/CSS/JavaScript con datos ficticios, cinco perfiles, proyectos y expedientes paginados y simulación de recorridos.
 - Backend inicial NestJS/TypeScript/PostgreSQL en [apps/api](apps/api/README.md), con migraciones y configuración de Vercel.
-- Aplicación web real en [apps/web](apps/web/README.md) (React/TypeScript/Vite), etapa 1 del 2026-12-09: acceso con Supabase Auth + MFA, Clientes, Casos y Expedientes con equipo, permisos y traspaso, sin datos de demostración. Prueba de punta a punta `tools/check_web.py` contra la API real sobre PGlite. Etapas siguientes: 2 trabajo diario (documentos, actuaciones, plazos, tareas, agenda, casillas), 3 finanzas, 4 administración y portal del cliente.
+- Aplicación web real en [apps/web](apps/web/README.md) (React/TypeScript/Vite), etapa 1 del 2026-12-09: acceso con Supabase Auth + MFA, Clientes, Casos y Expedientes con equipo, permisos y traspaso, sin datos de demostración. Prueba de punta a punta `tools/check_web.py` contra la API real sobre PGlite. Etapa 2a (2026-12-09): Agenda, Casillas electrónicas y, en el expediente, Actuaciones, Tareas, Plazos (notificaciones), Audiencias e Historial. Pendiente 2b: documentos (Supabase Storage y revisión de archivos). Luego 3 finanzas y 4 administración y portal del cliente.
 - Estudio LeixDei dado de alta en Supabase el 2026-12-09 (superadministrador, gerente y abogado) con sus cuentas de Supabase Auth.
 - Adaptadores de Supabase Auth y Storage; sesiones propias, comprobación MFA y migración de bloqueo a roles públicos de Supabase.
 - Proyecto Supabase vinculado: `dpdtgpruudcqhebzcypq`. Migraciones `001`–`003` aplicadas el 2026-11-02: 46 tablas de negocio y una tabla técnica de migraciones, todas con RLS y sin privilegios para `anon`/`authenticated`. Checksums y trigger de auditoría comprobados nuevamente en modo de solo lectura el 2026-11-03.
@@ -23,6 +23,7 @@
   - El abogado líder opera todos los expedientes de su caso sin concesiones individuales (lectura, edición, actuaciones, tareas, etc.), sin economía, gestión de accesos ni borrado de documentos. Al cambiar el líder, el anterior pierde ese acceso.
   - Expediente: solo el responsable es obligatorio. Seguimiento y suplente son opcionales (migración `007_simple_team.sql`) y, si se indican, distintos. Igual en transferencias e importación.
 - **2026-12-09 · Estado del caso sin fricción (R02, R15).** Aprobado por el usuario: el motivo al cambiar estado o editar un caso es opcional; la revisión de conflictos solo exige confirmar la revisión, y el detalle es obligatorio solo si hubo coincidencia resuelta. Activación también desde la lista de casos.
+- **2026-12-09 · Plazos y casillas para estudios pequeños (R18, R19).** Aprobado por el usuario: soporte documental, suplente y verificación por un segundo profesional son opcionales. Un plazo registrado por quien ejerce queda vigente salvo que pida verificación; uno registrado por asistente queda por verificar (verifica otra persona que ejerza, gerencia incluida). Casillas: suplente y supervisor opcionales (migración `008_simple_deadlines.sql`). Presentado exige solo la fecha.
 
 ## Publicación y comprobación remota · 2026-11-04
 
