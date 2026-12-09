@@ -2,13 +2,14 @@
 // R23 Honorarios y pagos de clientes · prototipo con datos ficticios.
 // Distinto del costo operativo (R07/R08): se pacta por expediente, las cuotas y el bono de éxito
 // se planifican, los recibos no exigen factura previa y un recibo se corrige con una reversión.
-const feeKinds={anticipo:'Anticipo',cuota:'Cuota',bono_exito:'Bono de éxito',otro:'Otro'};
+const feeKinds={anticipo:'Anticipo',cuota:'Cuota',hito:'Hito procesal',bono_exito:'Bono de éxito',otro:'Otro'};
 db.fees=[
  {caseId:'EXP-2026-089',currency:'PEN',fixed:1200000,success:'10% del monto recuperado con sentencia firme',pct:'10',status:'Pactado',createdBy:'María Cárdenas',createdAt:'2026-09-05',
   installments:[
    {id:1,kind:'anticipo',dueOn:'2026-09-15',cents:400000,approval:'Aprobado',by:'María Cárdenas',notes:''},
    {id:2,kind:'cuota',dueOn:'2026-10-15',cents:400000,approval:'Aprobado',by:'María Cárdenas',notes:'Pago parcial acordado en dos partes'},
    {id:3,kind:'cuota',dueOn:'2026-12-15',cents:400000,approval:'Aprobado',by:'María Cárdenas',notes:''},
+   {id:5,kind:'hito',dueOn:'2026-10-29',cents:350000,approval:'Aprobado',by:'Carlos Mendoza',approvedBy:'María Cárdenas',notes:'Primer hito · trasladado desde el registro de costos, donde figuraba como costo'},
    {id:4,kind:'bono_exito',dueOn:'',cents:1500000,approval:'Registrado',by:'Carlos Mendoza',notes:'Monto estimado tras sentencia de primera instancia'}],
   receipts:[
    {id:1,installmentId:1,cents:400000,date:'2026-09-12',ref:'TRANSF-3390',by:'María Cárdenas'},
