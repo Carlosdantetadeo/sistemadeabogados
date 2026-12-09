@@ -2111,6 +2111,17 @@
             }
           },
           {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "business"
+              ]
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "schema": {
@@ -15708,6 +15719,16 @@
           "description": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "business"
+            ]
+          },
+          "companyName": {
+            "type": "string"
+          },
           "matter": {
             "type": "string"
           },
@@ -15739,6 +15760,19 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "business"
+            ]
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "matter": {
             "type": "string"
           },
           "clientId": {
@@ -15777,6 +15811,7 @@
           "id",
           "code",
           "name",
+          "kind",
           "clientName",
           "leadName",
           "status",
@@ -17895,6 +17930,7 @@
             "enum": [
               "anticipo",
               "cuota",
+              "hito",
               "bono_exito",
               "otro"
             ]
@@ -18525,6 +18561,16 @@
             "type": "string"
           },
           "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "business"
+            ]
+          },
+          "companyName": {
             "type": "string"
           },
           "matter": {

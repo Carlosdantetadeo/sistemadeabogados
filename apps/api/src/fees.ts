@@ -31,7 +31,7 @@ export class Fees {
   }
   if(op==='createFeeInstallment'){
     const agreement=await this.agreementById(sql,u,id);const amount=new Decimal(b.amount);requireThat(amount.gt(0),422,'INVALID_AMOUNT','Importe no válido.');
-    requireThat(['anticipo','cuota','bono_exito','otro'].includes(b.kind),422,'INVALID_KIND','Tipo de cuota no válido.');
+    requireThat(['anticipo','cuota','hito','bono_exito','otro'].includes(b.kind),422,'INVALID_KIND','Tipo de cuota no válido.');
     const fid=randomUUID();await sql.query('INSERT INTO fee_installments(id,firm_id,fee_agreement_id,kind,due_on,amount,notes,registered_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[fid,u.firm_id,agreement.id,b.kind,b.dueOn||null,amount.toFixed(2),b.notes||null,u.id]);
     await audit(sql,u,fid,op,agreement.case_id,undefined,undefined,{amount:amount.toFixed(2),kind:b.kind},true);return feeInstallmentView(await one(sql,'SELECT * FROM fee_installments WHERE id=$1 AND firm_id=$2',[fid,u.firm_id]));
   }

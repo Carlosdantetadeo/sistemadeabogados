@@ -31,8 +31,8 @@ SC={
  'ClientInput':obj({'name':S,'type':enum('person','company'),'documentType':S,'documentNumber':S,'email':S,'phone':S},['name','type']),
  'ClientView':obj({'id':ID,'name':S,'type':enum('person','company'),'archived':BOOL,'version':VER},['id','name','type','archived','version']),
  'ClientLookupView':obj({'id':ID,'name':S},['id','name']),
- 'ProjectInput':obj({'clientId':ID,'name':S,'description':S,'matter':S,'partnerId':ID,'leadId':ID},['clientId','name','partnerId','leadId']),
- 'ProjectView':obj({'id':ID,'code':S,'name':S,'clientId':ID,'clientName':S,'leadId':ID,'leadName':S,'partnerId':ID,'status':enum('draft','active','suspended','closed'),'version':VER},['id','code','name','clientName','leadName','status','version']),
+ 'ProjectInput':obj({'clientId':ID,'name':S,'description':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'partnerId':ID,'leadId':ID},['clientId','name','partnerId','leadId']),
+ 'ProjectView':obj({'id':ID,'code':S,'name':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'clientId':ID,'clientName':S,'leadId':ID,'leadName':S,'partnerId':ID,'status':enum('draft','active','suspended','closed'),'version':VER},['id','code','name','kind','clientName','leadName','status','version']),
  'ConflictInput':obj({'result':enum('pending','clear','resolved'),'reason':S,'version':VER},['result','reason','version']),
  'ConflictView':obj({'id':ID,'projectId':ID,'result':S,'reviewerId':ID,'reason':S,'createdAt':TIME},['id','projectId','result','reviewerId','createdAt']),
  'CaseInput':obj({'projectId':ID,'title':S,'type':enum('judicial','extrajudicial'),'judicialNumber':S,'authority':S,'matter':S,'instance':S,'stage':S,'openedOn':DATE,'responsibleId':ID,'followupId':ID,'backupId':ID,'parentId':ID,'nextAction':S},['projectId','title','type','responsibleId','followupId','backupId','openedOn']),
@@ -82,7 +82,7 @@ SC={
  'PaymentView':obj({'id':ID,'invoiceId':ID,'amount':MONEY,'currency':S,'date':DATE,'reference':S,'reversesId':ID},['id','invoiceId','amount','currency','date','reference']),
  'FeeAgreementInput':obj({'currency':{'type':'string','pattern':'^[A-Z]{3}$'},'fixedAmount':MONEY,'successCondition':S,'successPercentage':POS},['currency']),
  'FeeAgreementView':obj({'id':ID,'caseId':ID,'currency':S,'fixedAmount':MONEY,'successCondition':S,'successPercentage':POS,'status':enum('draft','agreed','closed'),'createdBy':ID,'version':VER},['id','caseId','currency','status','createdBy','version']),
- 'FeeInstallmentInput':obj({'kind':enum('anticipo','cuota','bono_exito','otro'),'dueOn':DATE,'amount':MONEY,'notes':S},['kind','amount']),
+ 'FeeInstallmentInput':obj({'kind':enum('anticipo','cuota','hito','bono_exito','otro'),'dueOn':DATE,'amount':MONEY,'notes':S},['kind','amount']),
  'FeeInstallmentView':obj({'id':ID,'feeAgreementId':ID,'kind':S,'dueOn':DATE,'amount':MONEY,'status':enum('pending','partial','paid','overdue','cancelled'),'notes':S,'registeredBy':ID,'approvedBy':ID,'version':VER},['id','feeAgreementId','kind','amount','status','registeredBy','version']),
  'FeeReceiptInput':obj({'installmentId':ID,'amount':MONEY,'currency':{'type':'string','pattern':'^[A-Z]{3}$'},'date':DATE,'reference':S,'version':VER},['amount','currency','date','reference','version']),
  'FeeReceiptView':obj({'id':ID,'feeAgreementId':ID,'installmentId':ID,'amount':MONEY,'currency':S,'date':DATE,'reference':S,'registeredBy':ID,'reversesId':ID},['id','feeAgreementId','amount','currency','date','reference','registeredBy']),
@@ -163,7 +163,7 @@ def build():
     endpoint('/clients/lookup','get','lookupClients','Búsqueda mínima','R02','Abogado: solo clientes habilitados. No revelar cartera ni datos financieros.',out='ClientLookupView',page=True)
     endpoint('/clients/{id}','patch','updateClient','Actualizar cliente','R02','Solo dirección.',body='ClientUpdate',out='ClientView')
     op=endpoint('/projects','get','listProjects','Lista de proyectos','R15 R16 R21',global_policy+' Filtrar antes de contar, ordenar y paginar; borradores propios identificados. Orden con desempate por ID; no revelar opciones ajenas.',out='ProjectView',page=True)
-    for key in ['q','clientId','leadId','status','sort']:op['parameters'].append({'name':key,'in':'query','schema':ID if key.endswith('Id') else enum('code','name','status') if key=='sort' else S})
+    for key in ['q','clientId','leadId','status','kind','sort']:op['parameters'].append({'name':key,'in':'query','schema':ID if key.endswith('Id') else enum('code','name','status') if key=='sort' else enum('personal','business') if key=='kind' else S})
     schemas['ProjectViewPage']['properties'].update({'totalAuthorized':{'type':'integer','minimum':0},'allowedFilters':obj({'clients':arr(ref('ClientLookupView')),'leads':arr(obj({'id':ID,'name':S},['id','name']))},['clients','leads'])});schemas['ProjectViewPage']['required']+=['totalAuthorized','allowedFilters']
     endpoint('/projects','post','createProject','Crear proyecto','R15 R02',global_policy+' Permiso de creación. Inicia borrador hasta revisión y funciones completas.',body='ProjectInput',out='ProjectView')
     endpoint('/projects/{id}','get','getProject','Ficha del proyecto','R15 R16',global_policy,out='ProjectView')

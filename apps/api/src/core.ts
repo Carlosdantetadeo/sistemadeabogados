@@ -5,7 +5,15 @@ import {ApiError,requireThat,missing} from './errors.js';
 import {pagination} from './paging.js';
 export function userView(u:Row){return {id:u.id,name:u.name,email:u.email,role:u.role,active:u.active,custodian:!!u.custodian,version:u.version};}
 export function caseView(c:Row){return {id:c.id,projectId:c.project_id,code:c.code,title:c.title,type:c.type,stage:c.data.stage||'',status:c.status,responsibleId:c.responsible_id,followupId:c.followup_id,backupId:c.backup_id,nextAction:c.data.nextAction||'',version:c.version};}
-export function projectView(p:Row){return {id:p.id,code:p.code,name:p.name,clientId:p.client_id,clientName:p.client_name,leadId:p.lead_id,leadName:p.lead_name,partnerId:p.partner_id,status:p.status,version:p.version};}
+// Tipo de caso: personal o empresarial; el empresarial exige empresa y el personal no la admite.
+export function caseKind(b:Row,current?:Row){
+  const kind=b.kind??current?.kind??'personal';requireThat(['personal','business'].includes(kind),422,'INVALID_CASE_KIND','Tipo de caso no válido.');
+  const raw=b.companyName!==undefined?b.companyName:kind===current?.kind?current?.company_name:undefined,companyName=typeof raw==='string'&&raw.trim()?raw.trim():null;
+  if(kind==='business')requireThat(!!companyName,422,'COMPANY_REQUIRED','Indica la empresa del caso empresarial.');else requireThat(!companyName,422,'COMPANY_NOT_ALLOWED','Un caso personal no lleva empresa.');
+  const m=b.matter!==undefined?b.matter:current?.matter,matter=typeof m==='string'&&m.trim()?m.trim():null;
+  return {kind,companyName,matter};
+}
+export function projectView(p:Row){return {id:p.id,code:p.code,name:p.name,kind:p.kind,companyName:p.company_name||undefined,matter:p.matter||undefined,clientId:p.client_id,clientName:p.client_name,leadId:p.lead_id,leadName:p.lead_name,partnerId:p.partner_id,status:p.status,version:p.version};}
 export function clientView(c:Row){return {id:c.id,name:c.name,type:c.type,archived:c.archived,version:c.version};}
 export function grantView(g:Row){return {id:g.id,userId:g.user_id,caseId:g.case_id,effectiveActions:g.actions,validFrom:g.valid_from,validUntil:g.valid_until||undefined,version:g.version};}
 export function assignmentView(a:Row){return {id:a.id,caseId:a.case_id,userId:a.user_id,function:a.function,validFrom:a.valid_from,validUntil:a.valid_until||undefined,grantedBy:a.granted_by,reason:a.reason,replacesId:a.replaces_id||undefined};}
@@ -41,8 +49,8 @@ export class Core {
   if(op==='getHealth'){admin(u);const jobs=await one(sql,"SELECT count(*)::integer count FROM jobs WHERE firm_id=$1 AND status='failed'",[u.firm_id]);return {backupStatus:'requires_external_backup_monitor',restorationTestStatus:'not_certified',queueStatus:jobs.count?'failures':'available',mailStatus:process.env.SMTP_HOST?'configured_not_delivery_verified':'not_configured',scannerStatus:process.env.DOCUMENT_PROCESSOR_URL?'configured_not_verified':'not_configured'};}
   if(op==='listProjects'){
     const p=pagination(q,u,op),scope=projectScope(u),args:any[]=[...scope.values];let where=scope.clause;
-    for(const [key,column] of [['clientId','p.client_id'],['leadId','p.lead_id'],['status','p.status']])if(q[key]){args.push(q[key]);where+=` AND ${column}=$${args.length}`;}
-    if(q.q){args.push('%'+q.q+'%');where+=` AND (p.name ILIKE $${args.length} OR p.code ILIKE $${args.length} OR c.name ILIKE $${args.length})`;}
+    for(const [key,column] of [['clientId','p.client_id'],['leadId','p.lead_id'],['status','p.status'],['kind','p.kind']])if(q[key]){args.push(q[key]);where+=` AND ${column}=$${args.length}`;}
+    if(q.q){args.push('%'+q.q+'%');where+=` AND (p.name ILIKE $${args.length} OR p.code ILIKE $${args.length} OR c.name ILIKE $${args.length} OR p.company_name ILIKE $${args.length} OR p.matter ILIKE $${args.length})`;}
     const total=await one(sql,`SELECT count(*)::integer total FROM projects p JOIN clients c ON c.id=p.client_id WHERE ${where}`,args);
     const order=({code:'p.code',name:'p.name',status:'p.status'} as Row)[q.sort||'code'];
     const rows=(await sql.query(`SELECT p.*,c.name client_name,l.name lead_name FROM projects p JOIN clients c ON c.id=p.client_id JOIN users l ON l.id=p.lead_id WHERE ${where} ORDER BY ${order},p.id LIMIT $${args.length+1} OFFSET $${args.length+2}`,[...args,p.limit+1,p.offset])).rows;
@@ -56,7 +64,8 @@ export class Core {
     if(!direction(u))requireThat(await one(sql,'SELECT 1 FROM client_creation_grants WHERE user_id=$1 AND firm_id=$2 AND client_id=$3',[u.id,u.firm_id,b.clientId]),403,'CLIENT_NOT_ENABLED','El cliente no está habilitado para crear un proyecto.');
     requireThat(await one(sql,'SELECT 1 FROM clients WHERE id=$1 AND firm_id=$2 AND NOT archived',[b.clientId,u.firm_id]),422,'INVALID_CLIENT','Cliente no disponible.');
     await activeAccount(sql,u,b.partnerId,['manager','superadmin']);await activeAccount(sql,u,b.leadId,['lawyer']);
-    const pid=randomUUID(),code='PR-'+pid.slice(0,8).toUpperCase();await sql.query('INSERT INTO projects(id,firm_id,client_id,code,name,owner_id,partner_id,lead_id,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[pid,u.firm_id,b.clientId,code,b.name,u.id,b.partnerId,b.leadId,JSON.stringify(b)]);await audit(sql,u,pid,op);
+    const k=caseKind(b);
+    const pid=randomUUID(),code='PR-'+pid.slice(0,8).toUpperCase();await sql.query('INSERT INTO projects(id,firm_id,client_id,code,name,owner_id,partner_id,lead_id,kind,company_name,matter,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',[pid,u.firm_id,b.clientId,code,b.name,u.id,b.partnerId,b.leadId,k.kind,k.companyName,k.matter,JSON.stringify(b)]);await audit(sql,u,pid,op);
     return projectView(await projectAccess(sql,u,pid));
   }
   if(op==='updateProject'){
@@ -65,7 +74,8 @@ export class Core {
     if(b.status==='closed')requireThat(!await one(sql,"SELECT 1 FROM cases WHERE project_id=$1 AND firm_id=$2 AND status<>'closed'",[id,u.firm_id]),422,'OPEN_CASES','Quedan expedientes sin cerrar.');
     for(const k of ['partnerId','leadId'])if(b[k])await activeAccount(sql,u,b[k],k==='leadId'?['lawyer']:['manager','superadmin']);
     if(b.clientId&&b.clientId!==p.client_id)requireThat(!await one(sql,'SELECT 1 FROM cases WHERE project_id=$1 AND firm_id=$2',[id,u.firm_id]),422,'CLIENT_CHANGE_BLOCKED','No se cambia cliente de un proyecto con expedientes.');
-    await sql.query('UPDATE projects SET name=$1,status=$2,client_id=$3,partner_id=$4,lead_id=$5,data=data||$6::jsonb,version=version+1 WHERE id=$7 AND firm_id=$8',[b.name??p.name,b.status??p.status,b.clientId??p.client_id,b.partnerId??p.partner_id,b.leadId??p.lead_id,JSON.stringify(b),id,u.firm_id]);await audit(sql,u,id,op,null,b.reason);return projectView(await projectAccess(sql,u,id));
+    const k=caseKind(b,p);
+    await sql.query('UPDATE projects SET name=$1,status=$2,client_id=$3,partner_id=$4,lead_id=$5,kind=$6,company_name=$7,matter=$8,data=data||$9::jsonb,version=version+1 WHERE id=$10 AND firm_id=$11',[b.name??p.name,b.status??p.status,b.clientId??p.client_id,b.partnerId??p.partner_id,b.leadId??p.lead_id,k.kind,k.companyName,k.matter,JSON.stringify(b),id,u.firm_id]);await audit(sql,u,id,op,null,b.reason);return projectView(await projectAccess(sql,u,id));
   }
   if(op==='createConflictReview'){
     manage(u);const p=await projectAccess(sql,u,id,true);version(p,b);const rid=randomUUID();await sql.query('INSERT INTO conflict_reviews(id,firm_id,project_id,reviewer_id,result,reason) VALUES($1,$2,$3,$4,$5,$6)',[rid,u.firm_id,id,u.id,b.result,b.reason]);await sql.query('UPDATE projects SET conflict_status=$1,version=version+1 WHERE id=$2 AND firm_id=$3',[b.result,id,u.firm_id]);await audit(sql,u,id,op,null,b.reason);return {id:rid,projectId:id,result:b.result,reviewerId:u.id,reason:b.reason,createdAt:new Date().toISOString()};
