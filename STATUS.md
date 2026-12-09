@@ -6,6 +6,8 @@
 - Contrato OpenAPI v2 de diseño con esquemas de solicitud/respuesta por dominio y proyección separada de portal.
 - Mockup HTML/CSS/JavaScript con datos ficticios, cinco perfiles, proyectos y expedientes paginados y simulación de recorridos.
 - Backend inicial NestJS/TypeScript/PostgreSQL en [apps/api](apps/api/README.md), con migraciones y configuración de Vercel.
+- Aplicación web real en [apps/web](apps/web/README.md) (React/TypeScript/Vite), etapa 1 del 2026-12-09: acceso con Supabase Auth + MFA, Clientes, Casos y Expedientes con equipo, permisos y traspaso, sin datos de demostración. Prueba de punta a punta `tools/check_web.py` contra la API real sobre PGlite. Etapas siguientes: 2 trabajo diario (documentos, actuaciones, plazos, tareas, agenda, casillas), 3 finanzas, 4 administración y portal del cliente.
+- Estudio LeixDei dado de alta en Supabase el 2026-12-09 (superadministrador, gerente y abogado) con sus cuentas de Supabase Auth.
 - Adaptadores de Supabase Auth y Storage; sesiones propias, comprobación MFA y migración de bloqueo a roles públicos de Supabase.
 - Proyecto Supabase vinculado: `dpdtgpruudcqhebzcypq`. Migraciones `001`–`003` aplicadas el 2026-11-02: 46 tablas de negocio y una tabla técnica de migraciones, todas con RLS y sin privilegios para `anon`/`authenticated`. Checksums y trigger de auditoría comprobados nuevamente en modo de solo lectura el 2026-11-03.
 - Configuración local en `apps/api/.env`, excluida de Git: conexiones PostgreSQL verificadas con TLS y certificado raíz de Supabase, URL y clave pública de Auth y secretos para trabajador y cola. `DATABASE_URL` utiliza Transaction pooler; `DIRECT_DATABASE_URL` utiliza Session pooler porque el endpoint directo no resuelve desde el equipo. Siguen pendientes los demás proveedores.
@@ -48,9 +50,9 @@ Los módulos siguientes ya tienen código de servidor, pero las tareas T01–T28
 
 ## Próximo orden de construcción
 
-1. Definir correo/nombre del administrador para el bootstrap inicial del estudio **LeixDei**, nombre indicado por el usuario y aplicado a la interfaz publicada. Las conexiones PostgreSQL están configuradas y la estructura ya está aplicada; no se ha ejecutado el bootstrap. Separar Preview y producción.
+1. ~~Bootstrap del estudio~~ hecho el 2026-12-09. Antes: definir correo/nombre del administrador para el bootstrap inicial del estudio **LeixDei**, nombre indicado por el usuario y aplicado a la interfaz publicada. Las conexiones PostgreSQL están configuradas y la estructura ya está aplicada; no se ha ejecutado el bootstrap. Separar Preview y producción.
 2. Configurar Auth/MFA, bucket privado, procesadores de documentos/OCR, SMTP y trabajador/scheduler. Resolver D01–D06, D08 y D09 según la operación.
-3. Conectar o construir el frontend React/TypeScript; el mockup sigue siendo independiente y no almacena datos reales.
+3. Frontend React/TypeScript en `apps/web`: etapa 1 lista; seguir con las etapas 2–4 y reemplazar el sitio del prototipo tras la revisión del usuario.
 4. Ejecutar A01–A38 contra el entorno real de prueba, completar los comportamientos/limitaciones que revele el ensayo y medir p95, respaldos y restauración. Implementar PWA y operación pendiente.
 5. Revisar y aprobar el despliegue de producción con evidencia. IA mantiene D07 y A39–A40 antes de activación.
 

@@ -31,6 +31,7 @@ SC={
  'ClientInput':obj({'name':S,'type':enum('person','company'),'documentType':S,'documentNumber':S,'email':S,'phone':S},['name','type']),
  'ClientView':obj({'id':ID,'name':S,'type':enum('person','company'),'archived':BOOL,'version':VER},['id','name','type','archived','version']),
  'ClientLookupView':obj({'id':ID,'name':S},['id','name']),
+ 'StaffView':obj({'id':ID,'name':S,'role':enum('manager','superadmin','lawyer','assistant')},['id','name','role']),
  'ProjectInput':obj({'clientId':ID,'name':S,'description':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'partnerId':ID,'leadId':ID},['clientId','name','partnerId','leadId']),
  'ProjectView':obj({'id':ID,'code':S,'name':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'clientId':ID,'clientName':S,'leadId':ID,'leadName':S,'partnerId':ID,'status':enum('draft','active','suspended','closed'),'version':VER},['id','code','name','kind','clientName','leadName','status','version']),
  'ConflictInput':obj({'result':enum('pending','clear','resolved'),'reason':S,'version':VER},['result','reason','version']),
@@ -150,6 +151,7 @@ def build():
     endpoint('/app/capabilities','get','getCapabilities','Capacidades de la web/PWA','R11 R12','No devuelve datos privados para trabajar sin conexión.',out='AppCapabilities')
     endpoint('/admin/health','get','getHealth','Estado de servicios y restauración','R01 R14','Solo superadmin; sin contenido de expedientes, credenciales ni importes.',out='HealthView')
     endpoint('/users','get','listUsers','Cuentas del estudio','R01','Solo superadmin.',out='UserView',page=True)
+    endpoint('/staff','get','listStaff','Directorio del personal','R01 R05','Solo personal interno. Nombre y perfil de cuentas internas activas, para elegir equipo y mostrar responsables; sin correo, clientes ni accesos.',out='StaffView',page=True)
     endpoint('/users/invitations','post','createInvitation','Invitar una cuenta','R01','Solo superadmin; invitación de un uso, con caducidad, sin accesos a expedientes.',body='UserInput',out='InvitationView')
     endpoint('/users/{id}','patch','updateUser','Perfil y actividad','R01 R16 R17','Solo superadmin. Custodio solo para gerente/superadmin. Proteger último superadmin; cambio de perfil recalcula alcance, invalida sesiones y permisos incompatibles. Suspensión inmediata abre incidencias de cobertura.',body='UserUpdate',out='UserView')
     support='Acceso excepcional de soporte: no es un perfil global. Solicita dirección con gestión de accesos para una cuenta interna activa distinta; motivo, expediente, acciones compatibles sin economía, gestión de accesos ni bajas, y caducidad de hasta 24 horas. Dos custodios designados (gerente/superadmin), personas distintas entre sí, de quien solicita y de quien recibe; solo tras la segunda aprobación se crea una concesión acotada al expediente que vence sola. Todo queda auditado.'

@@ -35,6 +35,7 @@ export async function initialGrant(sql:Sql,u:User,caseId:string,userId:string,ac
 export class Core {
  async handle(op:string,sql:Sql,u:User,id:string,b:Row,q:Row):Promise<any>{
   if(op==='getMe')return {user:userView(u),firmId:u.firm_id,mfaRequired:u.role!=='client',globalOperationalAccess:direction(u)};
+  if(op==='listStaff'){internal(u);const p=pagination(q,u,op);return p.page((await sql.query("SELECT id,name,role FROM users WHERE firm_id=$1 AND active AND role<>'client' ORDER BY name,id LIMIT $2 OFFSET $3",[u.firm_id,p.limit+1,p.offset])).rows.map(r=>({id:r.id,name:r.name,role:r.role})));}
   if(op==='getCapabilities')return {privateOfflineData:false,aiEnabled:false,timezone:'America/Lima',currency:'PEN'};
   if(['setClientMembership','setClientCreationGrant','setProjectEconomicGrant'].includes(op)){
     manage(u);const target=await activeAccount(sql,u,b.userId,op==='setClientMembership'?['client']:op==='setClientCreationGrant'?['lawyer']:['manager','superadmin']);

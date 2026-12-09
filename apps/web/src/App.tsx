@@ -1,0 +1,29 @@
+import {Navigate, Route, Routes} from 'react-router-dom';
+import {useSession} from './auth/session';
+import {Layout} from './Layout';
+import {CaseDetailPage, CasesPage, PortalPage} from './pages/Cases';
+import {ClientDetailPage, ClientsPage} from './pages/Clients';
+import {Login} from './pages/Login';
+import {ProjectDetailPage, ProjectsPage} from './pages/Projects';
+import {Loading, Page} from './ui';
+
+export function App() {
+  const {me, loading} = useSession();
+  if (loading) return <div className="boot"><Loading text="Comprobando la sesión…" /></div>;
+  if (!me) return <Login />;
+  const client = me.user.role === 'client';
+  return <Routes>
+    <Route element={<Layout />}>
+      <Route index element={<Navigate to={client ? '/portal' : '/casos'} replace />} />
+      {client ? <Route path="portal" element={<PortalPage />} /> : <>
+        <Route path="clientes" element={<ClientsPage />} />
+        <Route path="clientes/:id" element={<ClientDetailPage />} />
+        <Route path="casos" element={<ProjectsPage />} />
+        <Route path="casos/:id" element={<ProjectDetailPage />} />
+        <Route path="expedientes" element={<CasesPage />} />
+        <Route path="expedientes/:id" element={<CaseDetailPage />} />
+      </>}
+      <Route path="*" element={<Page title="Página no encontrada" description="La dirección no existe o no está disponible para tu perfil."><></></Page>} />
+    </Route>
+  </Routes>;
+}

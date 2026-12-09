@@ -7,6 +7,9 @@ import {ApiError,requireThat,unavailable} from './errors.js';
 import {User,asUser} from './policy.js';
 export const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 export const token=()=>randomBytes(32).toString('base64url');
+/** Orígenes del frontend admitidos: APP_ORIGIN puede ser una lista separada por comas (la primera es la principal). */
+export const appOrigins=()=>(process.env.APP_ORIGIN||'').split(',').map(o=>o.trim().replace(/\/$/,'')).filter(Boolean);
+export const allowedOrigin=(origin?:string)=>!!origin&&appOrigins().includes(origin);
 export function safeEqual(a:string,b:string){const aa=Buffer.from(a),bb=Buffer.from(b);return aa.length===bb.length&&timingSafeEqual(aa,bb);}
 export class Auth {
   constructor(private db:Database){}
@@ -17,7 +20,7 @@ export class Auth {
       const row=await one(sql,`SELECT u.*,s.csrf_hash,s.mfa FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND u.active AND u.session_version=s.session_version AND s.expires_at>now() AND s.last_seen>now()-($2::integer*interval '1 minute')`,[hash(cookies.session!),Number(process.env.SESSION_IDLE_MINUTES||30)]);
       requireThat(row,401,'UNAUTHENTICATED','La sesión terminó.');
       requireThat(row.role==='client'||row.mfa,403,'MFA_REQUIRED','El acceso interno requiere MFA.');
-      if(mutation){requireThat(req.headers.origin===process.env.APP_ORIGIN,403,'INVALID_ORIGIN','Origen no permitido.');const csrf=req.header('X-CSRF-Token');requireThat(csrf&&safeEqual(hash(csrf),row.csrf_hash),403,'CSRF_INVALID','Token CSRF no válido.');}
+      if(mutation){requireThat(allowedOrigin(req.headers.origin),403,'INVALID_ORIGIN','Origen no permitido.');const csrf=req.header('X-CSRF-Token');requireThat(csrf&&safeEqual(hash(csrf),row.csrf_hash),403,'CSRF_INVALID','Token CSRF no válido.');}
       await sql.query('UPDATE sessions SET last_seen=now() WHERE token_hash=$1',[hash(cookies.session!)]);
       return asUser(row);
     });return result;
@@ -34,7 +37,7 @@ export class Auth {
       res.json({url:base.replace(/\/$/,''),publishableKey:key});return;
     }
     if(req.path==='/auth/supabase/exchange'&&req.method==='POST'){
-      requireThat(req.headers.origin===process.env.APP_ORIGIN,403,'INVALID_ORIGIN','Origen no permitido.');await this.rateLimit('supabase-login:'+req.ip,20);
+      requireThat(allowedOrigin(req.headers.origin),403,'INVALID_ORIGIN','Origen no permitido.');await this.rateLimit('supabase-login:'+req.ip,20);
       const base=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
       requireThat(base&&key&&new URL(base).protocol==='https:',503,'SUPABASE_NOT_CONFIGURED','Supabase Auth no está configurado.');
       const accessToken=req.body?.accessToken;requireThat(typeof accessToken==='string'&&accessToken.length<20000,400,'TOKEN_REQUIRED','Envía un token de acceso de Supabase.');
@@ -59,13 +62,13 @@ export class Auth {
       await this.rateLimit('login:'+req.ip,20);const meta=await this.discovery();const state=token(),verifier=token(),nonce=token();
       const invite=typeof req.query.invitation==='string'?hash(req.query.invitation):null;
       await this.db.query('INSERT INTO login_states(state_hash,verifier,nonce,invitation_hash,expires_at) VALUES($1,$2,$3,$4,now()+interval \'10 minutes\')',[hash(state),verifier,nonce,invite]);this.cookie(res,'oidc_state',state,true,600);
-      const url=new URL(meta.authorization_endpoint);url.search=new URLSearchParams({client_id:process.env.OIDC_CLIENT_ID!,response_type:'code',scope:'openid email profile',redirect_uri:(process.env.PUBLIC_API_ORIGIN||process.env.APP_ORIGIN)+'/auth/callback',state,nonce,code_challenge:Buffer.from(createHash('sha256').update(verifier).digest()).toString('base64url'),code_challenge_method:'S256',...(process.env.OIDC_MFA_ACR?{acr_values:process.env.OIDC_MFA_ACR}:{})}).toString();res.redirect(url.toString());return;
+      const url=new URL(meta.authorization_endpoint);url.search=new URLSearchParams({client_id:process.env.OIDC_CLIENT_ID!,response_type:'code',scope:'openid email profile',redirect_uri:(process.env.PUBLIC_API_ORIGIN||appOrigins()[0])+'/auth/callback',state,nonce,code_challenge:Buffer.from(createHash('sha256').update(verifier).digest()).toString('base64url'),code_challenge_method:'S256',...(process.env.OIDC_MFA_ACR?{acr_values:process.env.OIDC_MFA_ACR}:{})}).toString();res.redirect(url.toString());return;
     }
     if(req.path==='/auth/callback'&&req.method==='GET'){
       await this.rateLimit('callback:'+req.ip,30);const state=req.query.state,code=req.query.code;
       requireThat(typeof state==='string'&&typeof code==='string'&&safeEqual(this.cookies(req).oidc_state||'',state),400,'OIDC_INVALID','Respuesta de identidad no válida.');
       const login=(await this.db.query('DELETE FROM login_states WHERE state_hash=$1 AND expires_at>now() RETURNING *',[hash(state)])).rows[0];requireThat(login,400,'OIDC_EXPIRED','El acceso caducó. Vuelve a iniciarlo.');this.cookie(res,'oidc_state','',true,0);
-      const meta=await this.discovery();const response=await fetch(meta.token_endpoint,{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,client_id:process.env.OIDC_CLIENT_ID!,client_secret:process.env.OIDC_CLIENT_SECRET!,redirect_uri:(process.env.PUBLIC_API_ORIGIN||process.env.APP_ORIGIN)+'/auth/callback',code_verifier:login.verifier})});
+      const meta=await this.discovery();const response=await fetch(meta.token_endpoint,{method:'POST',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,client_id:process.env.OIDC_CLIENT_ID!,client_secret:process.env.OIDC_CLIENT_SECRET!,redirect_uri:(process.env.PUBLIC_API_ORIGIN||appOrigins()[0])+'/auth/callback',code_verifier:login.verifier})});
       requireThat(response.ok,401,'OIDC_FAILED','No se pudo verificar la identidad.');const tokens=await response.json() as any;requireThat(typeof tokens.id_token==='string',401,'OIDC_FAILED','Identidad no verificada.');
       let claims:any;try{claims=(await jwtVerify(tokens.id_token,createRemoteJWKSet(new URL(meta.jwks_uri)),{issuer:process.env.OIDC_ISSUER,audience:process.env.OIDC_CLIENT_ID,algorithms:['RS256','ES256'],maxTokenAge:'10m'})).payload;}catch{throw new ApiError(401,'OIDC_FAILED','Identidad no verificada.');}
       requireThat(claims.nonce===login.nonce&&claims.email_verified===true&&typeof claims.email==='string'&&typeof claims.sub==='string'&&claims.sub.length>0,401,'OIDC_FAILED','Identidad no verificada.');
@@ -76,7 +79,7 @@ export class Auth {
         // Bootstrap binds a pre-approved email only after verification by the configured issuer.
         if(!u){u=await one(sql,'SELECT * FROM users WHERE email=$1 AND subject IS NULL AND active FOR UPDATE',[email]);if(u){await sql.query('UPDATE users SET subject=$1 WHERE id=$2',[claims.sub,u.id]);}}
         requireThat(u&&u.active,403,'ACCOUNT_DISABLED','La cuenta no está habilitada.');requireThat(u.role==='client'||mfa,403,'MFA_REQUIRED','Completa MFA con el proveedor de identidad.');return this.createSession(sql,asUser(u),!!mfa);
-      });this.cookie(res,'session',credentials.session);this.cookie(res,'csrf',credentials.csrf,false);res.redirect(process.env.APP_ORIGIN!);return;
+      });this.cookie(res,'session',credentials.session);this.cookie(res,'csrf',credentials.csrf,false);res.redirect(appOrigins()[0]!);return;
     }
     throw new ApiError(404,'NOT_FOUND','Ruta no disponible.');
   }
