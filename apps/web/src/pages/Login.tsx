@@ -1,13 +1,14 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {signIn, verifyCode, type Enrollment} from '../auth/supabase';
+import {linkFromUrl, setPassword, signIn, verifyCode, type Enrollment} from '../auth/supabase';
 import {useSession} from '../auth/session';
 
-type Step = { kind: 'password' } | { kind: 'mfa'; token: string; factorId: string } | { kind: 'enroll'; token: string; enrollment: Enrollment };
+type Step = { kind: 'password' } | { kind: 'newPassword'; token: string; recovery: boolean } | { kind: 'mfa'; token: string; factorId: string } | { kind: 'enroll'; token: string; enrollment: Enrollment };
 
 export function Login() {
   const {refresh, notice} = useSession();
-  const [step, setStep] = useState<Step>({kind: 'password'});
-  const [error, setError] = useState('');
+  const [link] = useState(linkFromUrl);
+  const [step, setStep] = useState<Step>(link && 'token' in link ? {kind: 'newPassword', token: link.token, recovery: link.type === 'recovery'} : {kind: 'password'});
+  const [error, setError] = useState(link && 'error' in link ? link.error : '');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const focusRef = useRef<HTMLInputElement>(null);
@@ -24,9 +25,20 @@ export function Login() {
       if (next.kind === 'done') await refresh(); else setStep(next);
     });
   }
+  function submitNewPassword(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); const f = new FormData(e.currentTarget), p = String(f.get('password')), p2 = String(f.get('password2'));
+    if (step.kind !== 'newPassword') return;
+    if (p.length < 8) { setError('La contraseña debe tener al menos 8 caracteres.'); return; }
+    if (p !== p2) { setError('Las contraseñas no coinciden.'); return; }
+    run(async () => {
+      const email = await setPassword(step.token, p);
+      const next = await signIn(email, p);
+      if (next.kind === 'done') await refresh(); else setStep(next);
+    });
+  }
   function submitCode(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const code = String(new FormData(e.currentTarget).get('code'));
-    if (step.kind === 'password') return;
+    if (step.kind === 'password' || step.kind === 'newPassword') return;
     const factorId = step.kind === 'mfa' ? step.factorId : step.enrollment.factorId;
     run(async () => { await verifyCode(step.token, factorId, code); await refresh(); });
   }
@@ -36,6 +48,14 @@ export function Login() {
     <div className="login-card">
       <div className="brand login-brand"><span className="brand-icon">L</span><span>LeixDei<small>ESTUDIO JURÍDICO</small></span></div>
       {notice && step.kind === 'password' && <p className="login-notice" role="status">{notice}</p>}
+      {step.kind === 'newPassword' && <form onSubmit={submitNewPassword}>
+        <h1>{step.recovery ? 'Crea una contraseña nueva' : 'Bienvenida o bienvenido a LeixDei'}</h1>
+        <p className="login-help">{step.recovery ? 'Elige una contraseña nueva para entrar.' : 'Crea la contraseña con la que entrarás al estudio.'} Usa al menos 8 caracteres.</p>
+        <label>Contraseña nueva<input ref={focusRef} name="password" type="password" required minLength={8} autoComplete="new-password" /></label>
+        <label>Repite la contraseña<input name="password2" type="password" required minLength={8} autoComplete="new-password" /></label>
+        <p className="form-error" role="alert">{error}</p>
+        <button className="button wide" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar y entrar'}</button>
+      </form>}
       {step.kind === 'password' && <form onSubmit={submitPassword}>
         <h1>Entrar al estudio</h1>
         <label>Correo<input ref={focusRef} name="email" type="email" required autoComplete="username" /></label>

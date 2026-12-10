@@ -7,6 +7,7 @@ import {Core} from './core.js';
 import {Finance} from './finance.js';
 import {Fees} from './fees.js';
 import {FinanceViews} from './finance-views.js';
+import {Accounts} from './accounts.js';
 import {Operations} from './operations.js';
 import {Documents} from './documents.js';
 import {PortalReports} from './portal-reports.js';
@@ -19,7 +20,7 @@ import {projectAccess} from './core.js';
 import {ApiError,requireThat,missing} from './errors.js';
 export function canonical(value:any):string{if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';return JSON.stringify(value);}
 export class Runtime {
- readonly auth:Auth;readonly contract=new Contract();readonly core=new Core();readonly finance=new Finance();readonly fees=new Fees();readonly financeViews=new FinanceViews();readonly operations=new Operations();readonly documents:Documents;readonly portal=new PortalReports();readonly support=new SupportAccess();
+ readonly auth:Auth;readonly contract=new Contract();readonly core=new Core();readonly finance=new Finance();readonly fees=new Fees();readonly financeViews=new FinanceViews();readonly accounts=new Accounts();readonly operations=new Operations();readonly documents:Documents;readonly portal=new PortalReports();readonly support=new SupportAccess();
  readonly imports:Imports;readonly worker:Worker;
  constructor(readonly db:Database,storage:Storage){this.auth=new Auth(db);this.documents=new Documents(storage);this.imports=new Imports(storage);this.worker=new Worker(db,storage);}
  async execute(req:Request,res:Response){
@@ -39,7 +40,7 @@ export class Runtime {
       const idem=op.parameters.some(p=>p.name==='Idempotency-Key');let key:string|undefined,bodyHash:string|undefined;
       if(idem){key=req.header('Idempotency-Key');requireThat(key&&key.length>=16&&key.length<=128,400,'IDEMPOTENCY_REQUIRED','Usa una clave idempotente entre 16 y 128 caracteres.');bodyHash=createHash('sha256').update(canonical({path,body})).digest('hex');const cached=await one(sql,'SELECT * FROM idempotency_records WHERE actor_id=$1 AND operation=$2 AND key=$3 AND expires_at>now()',[u.id,req.method+' '+path,key]);if(cached){requireThat(cached.body_hash===bodyHash,409,'IDEMPOTENCY_CONFLICT','La clave ya fue utilizada con otro contenido.');await this.authorizeReplay(sql,u,op.operationId,id,cached.response,body);return cached.response;}}
       let result:any;
-      for(const service of [this.core,this.finance,this.financeViews,this.fees,this.operations,this.documents,this.portal,this.imports,this.support]){result=await service.handle(op.operationId,sql,u,id,body,query,req.header('range'));if(result!==undefined)break;}
+      for(const service of [this.core,this.accounts,this.finance,this.financeViews,this.fees,this.operations,this.documents,this.portal,this.imports,this.support]){result=await service.handle(op.operationId,sql,u,id,body,query,req.header('range'));if(result!==undefined)break;}
       requireThat(result!==undefined,503,'NOT_IMPLEMENTED','Esta capacidad todavía no está disponible.');
       if(!result.binary)result=this.contract.validateResponse(op,result);
       if(idem&&!result.binary){await sql.query('DELETE FROM idempotency_records WHERE actor_id=$1 AND operation=$2 AND key=$3 AND expires_at<=now()',[u.id,req.method+' '+path,key]);await sql.query('INSERT INTO idempotency_records(firm_id,actor_id,operation,key,body_hash,response) VALUES($1,$2,$3,$4,$5,$6)',[u.firm_id,u.id,req.method+' '+path,key,bodyHash,JSON.stringify(result)]);}

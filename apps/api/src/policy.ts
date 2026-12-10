@@ -15,7 +15,9 @@ export const leadActions=(role:string)=>(maximum[role]||[]).filter(a=>!['economi
 export function caseScope(u:User,alias='c',action='read',start=1){
   const values:any[]=[u.firm_id];let clause=`${alias}.firm_id=$${start}`;
   if(!(direction(u)&&['read','download','audit','manage_access'].includes(action))){
-    const lead=u.role!=='client'&&leadActions(u.role).includes(action)?` OR EXISTS(SELECT 1 FROM projects lp WHERE lp.id=${alias}.project_id AND lp.firm_id=${alias}.firm_id AND lp.lead_id=$${start+1} AND lp.status<>'draft')`:'';
+    const lead=u.role!=='client'&&leadActions(u.role).includes(action)?` OR EXISTS(SELECT 1 FROM projects lp WHERE lp.id=${alias}.project_id AND lp.firm_id=${alias}.firm_id AND lp.lead_id=$${start+1} AND lp.status<>'draft')`
+      // Portal (simplificación etapa 4): la cuenta de un cliente ve los expedientes activos de sus casos; solo lee lo que se le publica.
+      :u.role==='client'?` OR (${alias}.status<>'draft' AND EXISTS(SELECT 1 FROM projects cp JOIN client_memberships cm ON cm.client_id=cp.client_id AND cm.firm_id=cp.firm_id WHERE cp.id=${alias}.project_id AND cp.firm_id=${alias}.firm_id AND cm.user_id=$${start+1} AND cp.status<>'draft'))`:'';
     clause+=` AND (EXISTS(SELECT 1 FROM case_grants g WHERE g.firm_id=${alias}.firm_id AND g.case_id=${alias}.id AND g.user_id=$${start+1} AND $${start+2}=ANY(g.actions) AND g.revoked_at IS NULL AND g.valid_from<=now() AND (g.valid_until IS NULL OR g.valid_until>now()))${lead})`;
     values.push(u.id,action);
   }

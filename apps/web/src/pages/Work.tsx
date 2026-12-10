@@ -4,6 +4,7 @@ import type {ActivityView, AuditView, DeadlineView, HearingView, NoticeView, Tas
 import {useSession} from '../auth/session';
 import {activityTypes, auditActionLabel, daysUntil, deadlineStatusLabel, fmtDateTime, fmtDay, practicing, priorityLabel, roleLabel, taskStatusLabel, today} from '../labels';
 import {DocumentSelect, downloadVersion, useCaseDocuments} from './Documents';
+import {PublishDialog} from './Portal';
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Reason, Select, Tag, invalid, useLoad, useToast} from '../ui';
 
 /** Perú no tiene horario de verano: la hora local del formulario se guarda con -05:00. */
@@ -27,6 +28,8 @@ export function ActivitiesTab({caseId}: { caseId: string }) {
   const data = useLoad(s => all<ActivityView>(`/cases/${caseId}/activities`, 20, s).then(xs => xs.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))), [caseId]);
   const docs = useCaseDocuments(caseId);
   const [dialog, setDialog] = useState<'' | 'new' | ActivityView>('');
+  const [publishing, setPublishing] = useState<ActivityView | null>(null);
+  const {me} = useSession();
   const editing = typeof dialog === 'object' ? dialog : undefined;
   return <>
     <Card title="Actuaciones" action={<Button onClick={() => setDialog('new')}>Registrar actuación</Button>}>
@@ -36,7 +39,7 @@ export function ActivitiesTab({caseId}: { caseId: string }) {
           <p className="activity-text">{a.description}</p>
           {a.nextAction && <small>Próximo paso: {a.nextAction}</small>}
           {a.documentIds?.map(id => { const d = docs.data?.find(x => x.id === id); return d?.currentVersionId ? <small key={id}>Documento: <button className="link-button" onClick={() => downloadVersion(d.currentVersionId!, d.title, d.mime).catch(e => toast((e as Error).message))}>{d.title}</button></small> : null; })}
-          <small>{fmtDateTime(a.occurredAt)} · {staffName(a.authorId)} · <button className="link-button" onClick={() => setDialog(a)}>Corregir</button></small>
+          <small>{fmtDateTime(a.occurredAt)} · {staffName(a.authorId)} · <button className="link-button" onClick={() => setDialog(a)}>Corregir</button>{me?.user.role !== 'assistant' && <> · <button className="link-button" onClick={() => setPublishing(a)}>Publicar al cliente</button></>}</small>
         </div>)}
       </div> : <Empty title="Sin actuaciones">Registra escritos, resoluciones, reuniones o llamadas para llevar la historia del expediente.</Empty>}</Async>
     </Card>
@@ -57,6 +60,7 @@ export function ActivitiesTab({caseId}: { caseId: string }) {
       {editing && <Reason label="Motivo de la corrección" />}
       <Note>Las correcciones guardan la versión anterior en el historial.</Note>
     </FormDialog>
+    <PublishDialog caseId={caseId} target={publishing ? {kind: 'activity', id: publishing.id, revisionId: publishing.revisionId, version: publishing.version, title: publishing.title} : null} onClose={() => setPublishing(null)} onDone={data.reload} />
   </>;
 }
 const nowLocalFrom = (iso: string) => new Intl.DateTimeFormat('sv-SE', {timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).format(new Date(iso)).replace(' ', 'T');

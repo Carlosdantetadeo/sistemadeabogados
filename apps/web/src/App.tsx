@@ -1,7 +1,9 @@
 import {Navigate, Route, Routes} from 'react-router-dom';
 import {useSession} from './auth/session';
 import {Layout} from './Layout';
-import {CaseDetailPage, CasesPage, PortalPage} from './pages/Cases';
+import {CaseDetailPage, CasesPage} from './pages/Cases';
+import {PortalCasePage, PortalPage} from './pages/Portal';
+import {StaffAdminPage} from './pages/Admin';
 import {ClientDetailPage, ClientsPage} from './pages/Clients';
 import {AgendaPage, MailboxesPage} from './pages/Agenda';
 import {CollectionsPage, FinanceSummaryPage} from './pages/Finance';
@@ -17,7 +19,7 @@ export function App() {
   return <Routes>
     <Route element={<Layout />}>
       <Route index element={<Navigate to={client ? '/portal' : '/agenda'} replace />} />
-      {client ? <Route path="portal" element={<PortalPage />} /> : <>
+      {client ? <><Route path="portal" element={<PortalPage />} /><Route path="portal/:id" element={<PortalCasePage />} /></> : <>
         <Route path="clientes" element={<ClientsPage />} />
         <Route path="clientes/:id" element={<ClientDetailPage />} />
         <Route path="casos" element={<ProjectsPage />} />
@@ -28,6 +30,7 @@ export function App() {
         <Route path="casillas" element={<MailboxesPage />} />
         <Route path="finanzas" element={<FinanceSummaryPage />} />
         <Route path="cobranza" element={<CollectionsPage />} />
+        <Route path="personal" element={<StaffAdminPage />} />
       </>}
       <Route path="*" element={<Page title="Página no encontrada" description="La dirección no existe o no está disponible para tu perfil."><></></Page>} />
     </Route>

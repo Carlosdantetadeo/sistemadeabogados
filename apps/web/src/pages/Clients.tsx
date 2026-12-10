@@ -1,3 +1,4 @@
+import {ClientPortalCard} from './Admin';
 import {useState} from 'react';
 import {Link, useNavigate, useParams} from 'react-router-dom';
 import {all} from '../api/client';
@@ -68,6 +69,7 @@ export function ClientDetailPage() {
     ? <Page title="Cliente no disponible" description="No existe o no está en tu ámbito." actions={<Button secondary onClick={() => navigate('/clientes')}>← Volver a clientes</Button>}><></></Page>
     : <Page eyebrow={'CLIENTE · ' + clientTypeLabel[client.type].toUpperCase()} title={client.name} description={`${projects.length} caso(s) · ${cases.length} expediente(s)${client.archived ? ' · Archivado' : ''}`}
         actions={<>{direction && <Button secondary onClick={() => setEditing(true)}>Editar cliente</Button>}<Button secondary onClick={() => navigate('/clientes')}>← Clientes</Button></>}>
+      {direction && <ClientPortalCard clientId={client.id} clientName={client.name} />}
       <div className="client-columns">{groups.map(k => {
         const ps = projects.filter(p => p.kind === k);
         return <Card key={k} title={<>{k === 'personal' ? 'Casos personales' : 'Casos empresariales'} <small className="cost-count">{ps.length}</small></>}

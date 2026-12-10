@@ -11,9 +11,12 @@ import {initialGrant} from '../src/core.js';
 test('client portal shows only permitted cases and enabled publications, refuses writes, and revocation cuts the next access (A15, R09 R16)',async()=>{
  const x=await setup();try{
   const {caseId:e1,project}=await seedCase(x);
-  // E3: same project and client, team assigned, client deliberately without permission.
-  const e3=randomUUID();
-  await x.db.query("INSERT INTO cases(id,firm_id,project_id,code,title,type,responsible_id,followup_id,backup_id,data) VALUES($1,$2,$3,$4,'Caso sin permiso','judicial',$5,$6,$7,'{}')",[e3,x.firm,project,'EXP-'+e3,x.users.lawyer.id,x.users.assistant.id,x.users.otherLawyer.id]);
+  // E3: case of ANOTHER client of the firm. Since stage 4 a portal account sees the active cases of its own
+  // client (membership), so isolation is checked against a different client's case.
+  const e3=randomUUID(),otherClient=randomUUID(),otherProject=randomUUID();
+  await x.db.query("INSERT INTO clients(id,firm_id,name,type) VALUES($1,$2,'Otro cliente','person')",[otherClient,x.firm]);
+  await x.db.query("INSERT INTO projects(id,firm_id,client_id,code,name,status,owner_id,partner_id,lead_id,conflict_status) VALUES($1,$2,$3,$4,'Otro proyecto','active',$5,$6,$7,'clear')",[otherProject,x.firm,otherClient,'PR-'+otherProject,x.users.admin.id,x.users.manager.id,x.users.manager.id]);
+  await x.db.query("INSERT INTO cases(id,firm_id,project_id,code,title,type,responsible_id,followup_id,backup_id,data) VALUES($1,$2,$3,$4,'Caso sin permiso','judicial',$5,$6,$7,'{}')",[e3,x.firm,otherProject,'EXP-'+e3,x.users.lawyer.id,x.users.assistant.id,x.users.otherLawyer.id]);
   for(const name of ['lawyer','otherLawyer','assistant'])await initialGrant(x.db,x.users.admin,e3,x.users[name].id,maximum[x.users[name].role],'Equipo de E3');
   const doc1=await seedDocument(x,e1),doc3=await seedDocument(x,e3);
 
@@ -26,7 +29,7 @@ test('client portal shows only permitted cases and enabled publications, refuses
   const pubDoc=(await api(x,'post',`/documents/${doc1.doc}/publications`,'lawyer','a15-publish-document-01').send({documentVersionId:doc1.ver,audienceUserIds:[x.users.client.id],confirmed:true,version:docVersion}).expect(200)).body;
   // Nothing on E3 can be published to X1: the client has no permission there.
   const doc3Version=(await x.db.query('SELECT version FROM documents WHERE id=$1',[doc3.doc])).rows[0].version;
-  await api(x,'post',`/documents/${doc3.doc}/publications`,'lawyer','a15-publish-e3-refused').send({documentVersionId:doc3.ver,audienceUserIds:[x.users.client.id],confirmed:true,version:doc3Version}).expect(404);
+  await api(x,'post',`/documents/${doc3.doc}/publications`,'lawyer','a15-publish-e3-refused').send({documentVersionId:doc3.ver,audienceUserIds:[x.users.client.id],confirmed:true,version:doc3Version}).expect(422);
 
   // X1 sees E1 only, and through the reduced portal projection.
   const cases=(await api(x,'get','/portal/cases','client').expect(200)).body.items;
@@ -69,9 +72,12 @@ test('client portal shows only permitted cases and enabled publications, refuses
   await api(x,'get',`/portal/publications/${pubActivity.id}`,'client').expect(404);
   await api(x,'get',`/portal/publications/${pubDoc.id}`,'client').expect(200);
 
-  // Revoking X1's permission on E1 cuts the case, the remaining publication and the download.
+  // Revoking X1's permission on E1 AND its link to the client cuts the case, the remaining publication and the download.
   const grant=(await x.db.query('SELECT id,version FROM case_grants WHERE case_id=$1 AND user_id=$2 AND revoked_at IS NULL',[e1,x.users.client.id])).rows[0];
   await api(x,'post',`/grants/${grant.id}/revoke`,'manager','a15-revoke-client-grant').send({reason:'Retiro del permiso del cliente',version:grant.version}).expect(200);
+  assert.equal((await api(x,'get','/portal/cases','client').expect(200)).body.items.length,1); // sigue vinculado al cliente
+  const owner=(await x.db.query('SELECT c.id,c.version FROM clients c JOIN projects p ON p.client_id=c.id WHERE p.id=$1',[project])).rows[0];
+  await api(x,'post',`/clients/${owner.id}/memberships`,'admin','a15-remove-membership-1').send({userId:x.users.client.id,enabled:false,reason:'Fin del acceso al portal',version:owner.version}).expect(200);
   assert.equal((await api(x,'get','/portal/cases','client').expect(200)).body.items.length,0);
   await api(x,'get',`/portal/cases/${e1}`,'client').expect(404);
   await api(x,'get',`/portal/publications/${pubDoc.id}`,'client').expect(404);

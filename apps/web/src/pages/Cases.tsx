@@ -226,8 +226,3 @@ function TransferDialog({open, caseView, onClose, onSaved}: { open: boolean; cas
   </FormDialog>;
 }
 
-export function PortalPage() {
-  return <Page eyebrow="PORTAL DEL CLIENTE" title="Mis expedientes" description="Aquí verás los expedientes y documentos que el estudio publique para ti.">
-    <Card><Empty title="Tu portal estará disponible pronto">El estudio está terminando de habilitar el portal del cliente.</Empty></Card>
-  </Page>;
-}

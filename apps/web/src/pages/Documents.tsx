@@ -4,6 +4,7 @@ import type {DocumentVersionView, DocumentView, UploadView} from '../api/types';
 import {useSession} from '../auth/session';
 import {fmtDateTime, isDirection} from '../labels';
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Select, Tag, invalid, useLoad, useToast} from '../ui';
+import {PublicationsCard, PublishDialog} from './Portal';
 
 const MB = 1024 * 1024;
 const formats: Record<string, {mime: string; max: number; label: string}> = {
@@ -36,6 +37,8 @@ export function DocumentsTab({caseId}: { caseId: string }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [progress, setProgress] = useState('');
   const [versionsOf, setVersionsOf] = useState<DocumentView | null>(null);
+  const [publishing, setPublishing] = useState<DocumentView | null>(null);
+  const [published, setPublished] = useState(0);
   const existing = typeof uploadFor === 'object' && uploadFor ? uploadFor : undefined;
   const canReview = me?.user.role !== 'assistant';
   const fail = (e: unknown) => toast((e as Error).message);
@@ -55,6 +58,7 @@ export function DocumentsTab({caseId}: { caseId: string }) {
         <div className="actions">
           {d.currentVersionId && <Button onClick={() => downloadVersion(d.currentVersionId!, d.title, d.mime).catch(fail)} label={'Descargar ' + d.title}>Descargar</Button>}
           {d.reviewStatus === 'pending' && canReview && <Button secondary label={'Marcar revisado ' + d.title} onClick={() => api.post(`/versions/${d.currentVersionId}/review`, {reason: 'Revisión del documento', version: d.sequence}).then(() => { toast('Documento revisado'); data.reload(); }, fail)}>Marcar revisado</Button>}
+          {canReview && d.classification === 'operational' && d.reviewStatus === 'reviewed' && <Button secondary label={'Publicar al cliente ' + d.title} onClick={() => setPublishing(d)}>Publicar al cliente</Button>}
           <Button secondary label={'Nueva versión de ' + d.title} onClick={() => setUploadFor(d)}>Nueva versión</Button>
           {d.sequence && d.sequence > 1 && <Button secondary label={'Versiones de ' + d.title} onClick={() => setVersionsOf(d)}>Versiones</Button>}
         </div>
@@ -112,6 +116,8 @@ export function DocumentsTab({caseId}: { caseId: string }) {
     </FormDialog>
 
     {versionsOf && <VersionsDialog doc={versionsOf} onClose={() => setVersionsOf(null)} />}
+    <PublishDialog caseId={caseId} target={publishing ? {kind: 'document', doc: publishing} : null} onClose={() => setPublishing(null)} onDone={() => setPublished(n => n + 1)} />
+    <PublicationsCard caseId={caseId} reloadKey={published} />
   </>;
 }
 

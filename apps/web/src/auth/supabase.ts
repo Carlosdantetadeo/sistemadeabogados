@@ -77,3 +77,22 @@ export async function verifyCode(token: string, factorId: string, code: string) 
   const v = await call<{ access_token: string }>(`/factors/${factorId}/verify`, {token, body: {challenge_id: ch.id, code: code.trim()}});
   await exchange(v.access_token);
 }
+
+/** Enlace de Supabase (invitación o contraseña nueva): lee el token del fragmento de la URL y lo borra. */
+export function linkFromUrl(): {token: string; type: string} | {error: string} | null {
+  const h = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  if (h.get('error_description') || h.get('error')) {
+    history.replaceState(null, '', window.location.pathname);
+    return {error: /expired|invalid/i.test(h.get('error_description') ?? h.get('error_code') ?? '') ? 'El enlace venció o ya se usó. Pide a la administración del estudio un enlace nuevo.' : 'El enlace no es válido. Pide uno nuevo a la administración del estudio.'};
+  }
+  const token = h.get('access_token'), type = h.get('type') ?? '';
+  if (!token || !['invite', 'recovery', 'magiclink', 'signup'].includes(type)) return null;
+  history.replaceState(null, '', window.location.pathname);
+  return {token, type};
+}
+
+/** Guarda la contraseña nueva con el token del enlace y devuelve el correo de la cuenta. */
+export async function setPassword(token: string, password: string) {
+  const u = await call<{email: string}>('/user', {method: 'PUT', token, body: {password}});
+  return u.email;
+}

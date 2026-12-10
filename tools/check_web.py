@@ -322,6 +322,19 @@ try:
         due = page.locator('.list-item').filter(has_text='Cuota'); expect(due).to_have_count(1); due.get_by_role('button').click()
         dlg = page.locator('dialog[open]'); dlg.get_by_label('Medio o referencia', exact=True).fill('Efectivo, recibo 0012'); dlg.get_by_role('button', name='Registrar pago').click()
         expect(page.get_by_text('Sin cuotas vencidas')).to_be_visible()
+        # ---------- Portal: acceso del cliente, publicar actuación y documento ----------
+        page.get_by_role('link', name='Clientes').click(); page.get_by_role('link', name='Comercial Andina SAC').first.click()
+        page.get_by_role('button', name='Dar acceso al portal').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Nombre de la persona', exact=True).fill('Rosa Andina'); dlg.get_by_label('Correo', exact=True).fill('rosa@andina.pe')
+        dlg.get_by_role('button', name='Dar acceso y generar enlace').click()
+        dlg = page.locator('dialog[open]'); expect(dlg.get_by_role('heading', name='Enlace de acceso listo')).to_be_visible(); expect(dlg.locator('.access-link')).to_contain_text('type=invite')
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/enlace-acceso.png')); dlg.get_by_role('button', name='Listo').click()
+        expect(page.locator('.card').filter(has_text='Acceso al portal')).to_contain_text('rosa@andina.pe')
+        page.goto(case_url); page.get_by_role('tab', name='Actuaciones').click(); page.locator('.timeline-item').filter(has_text='Se adjunta demanda').get_by_role('button', name='Publicar al cliente').click()
+        dlg = page.locator('dialog[open]'); expect(dlg.get_by_label('Rosa Andina')).to_be_checked(); dlg.get_by_role('button', name='Publicar').click(); expect(dlg).to_be_hidden()
+        page.get_by_role('tab', name='Documentos').click(); page.get_by_role('button', name='Publicar al cliente Demanda presentada').click()
+        dlg = page.locator('dialog[open]'); dlg.get_by_role('button', name='Publicar').click(); expect(dlg).to_be_hidden()
+        pubs = page.locator('.card').filter(has_text='Publicado al cliente'); expect(pubs.locator('.list-item')).to_have_count(2); expect(pubs).to_contain_text('Para Rosa Andina')
         page.get_by_role('link', name='Agenda').click(); page.get_by_role('button', name='Todo el estudio').click()
         for t in ('Preparar anexos', 'Absolver excepciones', 'Audiencia única', '10:30'): expect(page.locator('#content')).to_contain_text(t)
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/agenda.png'))
@@ -361,6 +374,53 @@ try:
         page.goto(WEB + '/finanzas'); expect(page.locator('.state-box.error, [role=alert]').first).to_be_visible()
         ctx.close()
 
+        # ---------- Enlace de acceso: crear contraseña y entrar al portal ----------
+        ctx = browser.new_context(viewport={'width': 1440, 'height': 900}); page = ctx.new_page(); watch(page)
+        page.route(WEB + '/auth/supabase/config', lambda r: r.fulfill(json={'url': SUPA, 'publishableKey': 'pk_test'}))
+        def exchange_client(route):
+            got = json.loads(urllib.request.urlopen(f'http://127.0.0.1:{API_PORT + 1}/session/rosa%40andina.pe').read())
+            ctx.add_cookies([{'name': k, 'value': v, 'url': WEB} for k, v in (p.split('=', 1) for p in got['cookie'].split('; '))]); route.fulfill(json={'ok': True})
+        page.route(WEB + '/auth/supabase/exchange', exchange_client)
+        def supa_link(route):
+            r = route.request; path = r.url.split(SUPA, 1)[1].split('?')[0]; body = json.loads(r.post_data) if r.post_data else {}
+            cors = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'}
+            if r.method == 'OPTIONS': return route.fulfill(status=204, headers=cors)
+            if path == '/auth/v1/user' and r.method == 'PUT': return route.fulfill(json={'email': 'rosa@andina.pe'}, headers=cors) if body.get('password') == 'ClaveNueva2026' else route.fulfill(status=422, json={'msg': 'weak'}, headers=cors)
+            if path == '/auth/v1/token': return route.fulfill(json={'access_token': 'cli', 'user': {'factors': []}}, headers=cors)
+            route.fulfill(status=404, json={}, headers=cors)
+        page.route(SUPA + '/**', supa_link)
+        page.goto(WEB + '/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')
+        expect(page.get_by_role('alert')).to_contain_text('El enlace venció o ya se usó')
+        page.goto('about:blank'); page.goto(WEB + '/#access_token=inv&type=invite'); expect(page.get_by_role('heading', name='Bienvenida o bienvenido a LeixDei')).to_be_visible()
+        assert '#access_token' not in page.url, 'El token debe salir de la barra de direcciones'
+        page.get_by_label('Contraseña nueva', exact=True).fill('ClaveNueva2026'); page.get_by_label('Repite la contraseña', exact=True).fill('Otra1234')
+        page.get_by_role('button', name='Guardar y entrar').click(); expect(page.get_by_role('alert')).to_contain_text('no coinciden')
+        page.get_by_label('Repite la contraseña', exact=True).fill('ClaveNueva2026'); page.get_by_role('button', name='Guardar y entrar').click()
+        expect(page.get_by_role('heading', name='Mis expedientes', exact=True)).to_be_visible()
+        page.get_by_role('link', name=re.compile('Cobro de facturas impagas')).click()
+        feed = page.locator('.timeline'); expect(feed).to_contain_text('Se adjunta demanda'); expect(feed).to_contain_text('Copia de la demanda presentada.')
+        expect(feed).not_to_contain_text('Se presentó la demanda de obligación')
+        with page.expect_download() as dl: page.get_by_role('button', name='Descargar documento (versión 2)').click()
+        assert dl.value.suggested_filename.startswith('Demanda presentada'), dl.value.suggested_filename
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/portal-cliente.png'))
+        page.goto(WEB + '/clientes'); expect(page.get_by_role('heading', name='Página no encontrada')).to_be_visible()
+        ctx.close()
+
+        # ---------- Superadmin: personal del estudio ----------
+        ctx = browser.new_context(viewport={'width': 1440, 'height': 900}); ctx.add_cookies(cookies('admin')); page = ctx.new_page(); watch(page)
+        page.goto(WEB + '/personal'); expect(page.get_by_role('heading', name='Personal del estudio')).to_be_visible()
+        page.get_by_role('button', name='Agregar persona').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Nombre y apellido', exact=True).fill('Jorge Nuevo'); dlg.get_by_label('Correo', exact=True).fill('jorge@estudio.pe')
+        dlg.get_by_label('Perfil', exact=True).select_option('lawyer'); assert_aligned(dlg, 'Agregar persona'); dlg.get_by_role('button', name='Agregar y generar enlace').click()
+        dlg = page.locator('dialog[open]'); expect(dlg.locator('.access-link')).to_contain_text('type=invite'); dlg.get_by_role('button', name='Listo').click()
+        row = page.locator('.list-item').filter(has_text='jorge@estudio.pe'); expect(row).to_contain_text('Abogado')
+        row.get_by_role('button', name='Cambiar perfil de Jorge Nuevo').click(); dlg = page.locator('dialog[open]'); dlg.get_by_label('Nuevo perfil', exact=True).select_option('assistant'); dlg.get_by_role('button', name='Cambiar perfil').click()
+        expect(row).to_contain_text('Asistente')
+        row.get_by_role('button', name='Desactivar Jorge Nuevo').click(); page.locator('dialog[open]').get_by_role('button', name='Desactivar').click()
+        expect(row).to_contain_text('Desactivada'); expect(page.locator('.card').filter(has_text='Cuentas de clientes')).to_contain_text('rosa@andina.pe')
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/personal.png'))
+        no_overflow(page, '/personal'); ctx.close()
+
         # ---------- Cliente: portal, sin cartera interna ----------
         ctx = browser.new_context(viewport={'width': 1440, 'height': 900}); ctx.add_cookies(cookies('client')); page = ctx.new_page(); watch(page)
         page.goto(WEB + '/'); expect(page.get_by_role('heading', name='Mis expedientes', exact=True)).to_be_visible()
@@ -369,7 +429,7 @@ try:
         ctx.close()
         browser.close()
     assert not errors, errors
-    print('PASS: web etapas 1, 2 y 3 — finanzas (honorario, cuotas, pagos, gastos, comprobante, abonos, resumen, cobranza, gasto de abogado sin ver importes), documentos (carga, revisión, versiones, descarga), agenda, casillas, actuaciones, tareas, plazos, audiencias, historial; acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
+    print('PASS: web etapas 1 a 4 — personal (alta con enlace, perfil, desactivar), portal (acceso, publicar, crear contraseña, ver y descargar), finanzas (honorario, cuotas, pagos, gastos, comprobante, abonos, resumen, cobranza, gasto de abogado sin ver importes), documentos (carga, revisión, versiones, descarga), agenda, casillas, actuaciones, tareas, plazos, audiencias, historial; acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
 finally:
     for proc in (web, api):
         # En Windows npx abre un proceso hijo: se cierra todo el árbol.

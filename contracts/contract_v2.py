@@ -263,6 +263,19 @@ def build():
         ['id','projectId','currency','status','version','total','lineCount']))},['caseId','costs','billing'])
     schemas['FinanceSummary']=obj({'today':DATE,'currencies':arr(obj({'currency':S,'receivable':MONEY,'overdue':MONEY,'collectedMonth':MONEY,'costsToBill':MONEY,'invoicedOutstanding':MONEY},['currency','receivable','overdue','collectedMonth','costsToBill','invoicedOutstanding'])),
       'costsToApprove':{'type':'integer','minimum':0},'cases':arr(obj({'caseId':ID,'caseCode':S,'caseTitle':S,'clientName':S,'currency':S,'scheduled':MONEY,'received':MONEY,'balance':MONEY,'overdue':MONEY,'nextDueOn':DATE},['caseId','caseCode','caseTitle','currency','scheduled','received','balance','overdue']))},['today','currencies','costsToApprove','cases'])
+    # Etapa 4 (2026-12-09): cuentas con enlace de acceso, portal del cliente y publicaciones.
+    schemas['AccountInput']=obj({'email':{'type':'string','format':'email'},'name':{'type':'string','minLength':2},'role':ROLES,'clientId':ID,'redirectTo':{'type':'string','format':'uri'}},['email','name','role','redirectTo'])
+    schemas['AccessLinkInput']=obj({'redirectTo':{'type':'string','format':'uri'}},['redirectTo'])
+    schemas['AccountView']=obj({'user':ref('UserView'),'accessLink':{'type':'string','format':'uri'},'linkStatus':enum('created','not_configured')},['user','linkStatus'])
+    schemas['AudienceView']=obj({'id':ID,'name':S},['id','name'])
+    schemas['CasePublicationView']=obj({'id':ID,'kind':enum('activity','document'),'title':S,'documentId':ID,'documentVersionId':ID,'versionSequence':{'type':'integer','minimum':1},'revisionId':ID,'audience':arr(ref('AudienceView')),'publishedAt':TIME,'revokedAt':TIME,'version':VER},['id','kind','title','audience','publishedAt','version'])
+    accounts='Superadmin agrega cualquier cuenta; gerencia solo cuentas de cliente vinculadas a un cliente. La cuenta queda habilitada por correo y el enlace de Supabase Auth (un solo uso) lo entrega el estudio; no se guarda.'
+    endpoint('/users','post','createAccount','Agregar cuenta con enlace de acceso','R01 R10',accounts,body='AccountInput',out='AccountView')
+    endpoint('/users/{id}/access-link','post','createAccessLink','Nuevo enlace para crear contraseña','R01 R10',accounts+' Invitación si aún no existe en Supabase Auth; si existe, enlace para crear una contraseña nueva.',body='AccessLinkInput',out='AccountView')
+    endpoint('/clients/{id}/accounts','get','listClientAccounts','Cuentas del portal de un cliente','R10','Solo gerencia/superadmin.',out='UserView',page=True)
+    endpoint('/cases/{id}/portal-audience','get','listPortalAudience','Clientes que pueden recibir publicaciones','R10','Quien puede publicar en el expediente; cuentas de cliente activas del cliente del caso. Solo nombre.',out='AudienceView',page=True)
+    endpoint('/cases/{id}/publications','get','listCasePublications','Publicado al cliente','R10',global_policy+' Publicaciones vigentes y retiradas con su audiencia; sin documentos económicos.',out='CasePublicationView',page=True)
+    endpoint('/portal/cases/{id}/publications','get','listPortalPublications','Publicaciones del expediente para el cliente','R10','Solo la cuenta cliente de la audiencia; publicaciones vigentes.',out='PortalPublicationView',page=True)
     staff_finance='Gerencia y superadmin ven la economía de todo su estudio; abogados y asistentes solo con acceso económico explícito al proyecto.'
     endpoint('/cases/{id}/finance','get','getCaseFinance','Estado económico del expediente','R07 R08 R23',staff_finance+' Honorario, cuotas con lo pagado y saldo, recibos, gastos por estado y cobros de gastos con sus abonos.',out='CaseFinanceView')
     endpoint('/finance/summary','get','getFinanceSummary','Resumen financiero del estudio','R07 R08 R23','Solo gerencia/superadmin. Por moneda: por cobrar, vencido, cobrado en el mes, gastos por cobrar y comprobantes con saldo; expedientes con saldo.',out='FinanceSummary')
