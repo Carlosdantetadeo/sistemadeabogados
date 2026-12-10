@@ -5,6 +5,7 @@ import type {AgendaItem, CalendarView, MailboxView} from '../api/types';
 import {useSession} from '../auth/session';
 import {addDays, daysUntil, deadlineStatusLabel, fmtDay, isDirection, roleLabel, taskStatusLabel, today} from '../labels';
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Page, Select, Tag, invalid, useLoad, useToast} from '../ui';
+import {QuickButton, type QuickTab} from '../QuickView';
 
 const kindLabel: Record<AgendaItem['kind'], string> = {task: 'Tarea', hearing: 'Audiencia', deadline: 'Plazo'};
 const ranges = {hoy: 'Hoy', semana: 'Próximos 7 días', mes: 'Próximos 30 días'} as const;
@@ -31,27 +32,29 @@ export function AgendaPage() {
     </section>
     <Async state={data} loadingText="Cargando agenda…">{items => {
       if (!items.length) return <Card><Empty title="Nada pendiente en este periodo">{mine ? 'No tienes plazos, audiencias ni tareas abiertas. Prueba «Todo el estudio».' : 'No hay plazos, audiencias ni tareas en este periodo.'}</Empty></Card>;
-      const overdue = items.filter(i => i.overdue), days = new Map<string, AgendaItem[]>();
+      const ids = [...new Set(items.map(i => i.caseId))], overdue = items.filter(i => i.overdue), days = new Map<string, AgendaItem[]>();
       for (const i of items.filter(i => !i.overdue)) days.set(i.date, [...(days.get(i.date) ?? []), i]);
       return <>
         {overdue.length > 0 && <Card title={<>Vencido sin resolver <small className="cost-count">{overdue.length}</small></>} className="agenda-overdue">
-          {overdue.map(i => <AgendaRow key={i.kind + i.id} i={i} who={staffName(i.assigneeId)} />)}
+          {overdue.map(i => <AgendaRow key={i.kind + i.id} i={i} ids={ids} who={staffName(i.assigneeId)} />)}
         </Card>}
         {[...days.entries()].map(([d, xs]) => <Card key={d} title={<>{d === today() ? 'Hoy · ' : daysUntil(d) === 1 ? 'Mañana · ' : ''}{fmtDay(d)}</>}>
-          {xs.map(i => <AgendaRow key={i.kind + i.id} i={i} who={staffName(i.assigneeId)} />)}
+          {xs.map(i => <AgendaRow key={i.kind + i.id} i={i} ids={ids} who={staffName(i.assigneeId)} />)}
         </Card>)}
       </>;
     }}</Async>
   </Page>;
 }
 
-function AgendaRow({i, who}: { i: AgendaItem; who: string }) {
+const agendaTab: Record<AgendaItem['kind'], QuickTab> = {task: 'tareas', hearing: 'audiencias', deadline: 'plazos'};
+function AgendaRow({i, ids, who}: { i: AgendaItem; ids: string[]; who: string }) {
   const status = i.kind === 'deadline' ? deadlineStatusLabel[i.status ?? ''] : i.kind === 'task' ? taskStatusLabel[i.status ?? ''] : undefined;
   return <div className={'list-item agenda-item kind-' + i.kind}>
     <div className="agenda-time">{i.time ?? (i.overdue ? fmtDay(i.date) : '—')}</div>
     <div className="grow"><b>{i.title}</b>
       <div className="tags"><Tag tone={i.kind === 'deadline' ? 'red' : i.kind === 'hearing' ? 'blue' : ''}>{kindLabel[i.kind]}</Tag>{status && <Tag tone="gold">{status}</Tag>}{i.priority === 'high' && <Tag tone="red">Prioridad alta</Tag>}</div>
       <small><Link to={'/expedientes/' + i.caseId}>{i.caseCode} · {i.caseTitle}</Link>{i.assigneeId ? ' · ' + who : ''}</small></div>
+    <QuickButton caseId={i.caseId} ids={ids} tab={agendaTab[i.kind]} label={i.caseTitle} />
   </div>;
 }
 

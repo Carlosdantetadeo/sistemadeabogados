@@ -7,6 +7,7 @@ import {useSession} from '../auth/session';
 import {ClientDialog, ProjectDialog} from '../forms';
 import {caseStatusLabel, clientTypeLabel, isDirection, kindLabel, projectStatusLabel} from '../labels';
 import {Async, Button, Card, Empty, Note, Page, Tag, useLoad, useToast} from '../ui';
+import {QuickButton} from '../QuickView';
 
 const loadPortfolio = (s: AbortSignal) => Promise.all([all<ClientView>('/clients', 20, s), all<ProjectView>('/projects?sort=name', 20, s), all<CaseView>('/cases', 20, s)])
   .then(([clients, projects, cases]) => ({clients, projects, cases}));
@@ -19,7 +20,7 @@ function ProjectTree({projects, cases}: { projects: ProjectView[]; cases: CaseVi
   if (!projects.length) return <p className="muted">Sin casos en tu ámbito.</p>;
   return <ul className="tree">{projects.map(p => <li key={p.id}>
     <div className="tree-row"><Link to={'/casos/' + p.id}><b>{p.name}</b></Link><KindTag kind={p.kind} />{p.companyName && <small>{p.companyName}</small>}<ProjectStatusTag status={p.status} /></div>
-    {cases.filter(c => c.projectId === p.id).length > 0 && <ul>{cases.filter(c => c.projectId === p.id).map(c => <li key={c.id} className="tree-row leaf"><Link to={'/expedientes/' + c.id}>{c.code} · {c.title}</Link><CaseStatusTag status={c.status} /></li>)}</ul>}
+    {cases.filter(c => c.projectId === p.id).length > 0 && <ul>{cases.filter(c => c.projectId === p.id).map(c => <li key={c.id} className="tree-row leaf"><Link to={'/expedientes/' + c.id}>{c.code} · {c.title}</Link><CaseStatusTag status={c.status} /><QuickButton caseId={c.id} ids={cases.filter(x => projects.some(pp => pp.id === x.projectId)).map(x => x.id)} label={c.title} /></li>)}</ul>}
   </li>)}</ul>;
 }
 

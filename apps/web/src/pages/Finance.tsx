@@ -5,6 +5,7 @@ import type {BillingStatus, CaseFinanceView, CostView, FinanceSummary, Installme
 import {useSession} from '../auth/session';
 import {costCategory, documentTypes, fmtDay, fmtMoney, installmentKind, isDirection, toMoney, today, addDays} from '../labels';
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Page, Reason, Select, Tag, invalid, useLoad, useToast} from '../ui';
+import {QuickButton} from '../QuickView';
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const money = (f: FormData, k: string, label: string) => toMoney(text(f, k)) ?? invalid(`${label}: escribe un importe válido, por ejemplo 1500 o 1500.50.`);
@@ -247,7 +248,7 @@ export function FinanceSummaryPage() {
         <div className="table-scroll"><table className="project-table">
           <thead><tr><th>Expediente</th><th>Cliente</th><th className="num">Programado</th><th className="num">Cobrado</th><th className="num">Saldo</th><th className="num">Vencido</th><th>Próxima cuota</th></tr></thead>
           <tbody>{s.cases.map(c => <tr key={c.caseId}>
-            <td><Link to={`/expedientes/${c.caseId}?tab=finanzas`}>{c.caseCode} · {c.caseTitle}</Link></td><td>{c.clientName}</td>
+            <td><div className="row-actions"><Link to={`/expedientes/${c.caseId}?tab=finanzas`}>{c.caseCode} · {c.caseTitle}</Link><QuickButton caseId={c.caseId} ids={s.cases.map(x => x.caseId)} tab="finanzas" label={c.caseTitle} /></div></td><td>{c.clientName}</td>
             <td className="num">{fmtMoney(c.scheduled, c.currency)}</td><td className="num">{fmtMoney(c.received, c.currency)}</td>
             <td className="num"><b>{fmtMoney(c.balance, c.currency)}</b></td><td className={'num' + (Number(c.overdue) > 0 ? ' late-text' : '')}>{Number(c.overdue) > 0 ? fmtMoney(c.overdue, c.currency) : '—'}</td>
             <td>{c.nextDueOn ? fmtDay(c.nextDueOn) : '—'}</td></tr>)}</tbody>
@@ -281,6 +282,7 @@ export function CollectionsPage() {
           <div className="grow"><b>{installmentKind[i.kind] ?? i.kind}{i.notes ? ' · ' + i.notes : ''} · {fmtMoney(i.balance, i.currency)}</b>
             <div className="tags">{installmentTag(i)}</div>
             <small><Link to={`/expedientes/${i.caseId}?tab=finanzas`}>{i.caseCode} · {i.caseTitle}</Link>{i.clientName ? ' · ' + i.clientName : ''}{i.dueOn ? ' · vence ' + fmtDay(i.dueOn) : ''}</small></div>
+          <QuickButton caseId={i.caseId} ids={items.map(x => x.caseId)} tab="finanzas" label={i.caseTitle} />
           <Button label={`Registrar pago ${i.caseCode}`} onClick={() => setPaying(i)}>Registrar pago</Button>
         </div>) : <Empty title={overdue ? 'Sin cuotas vencidas' : 'Sin cuotas por cobrar'}>{overdue ? 'Todo lo vencido está pagado.' : 'Las cuotas pactadas en los expedientes aparecen aquí hasta que se pagan.'}</Empty>}
       </Card>

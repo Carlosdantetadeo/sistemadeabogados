@@ -319,7 +319,7 @@ try:
         expect(page.locator('.project-table')).to_contain_text('Cobro de facturas impagas')
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/finanzas-resumen.png'))
         page.get_by_role('link', name='Cobranza').click(); page.get_by_role('button', name='Solo vencidas').click()
-        due = page.locator('.list-item').filter(has_text='Cuota'); expect(due).to_have_count(1); due.get_by_role('button').click()
+        due = page.locator('.list-item').filter(has_text='Cuota'); expect(due).to_have_count(1); due.get_by_role('button', name=re.compile('^Registrar pago')).click()
         dlg = page.locator('dialog[open]'); dlg.get_by_label('Medio o referencia', exact=True).fill('Efectivo, recibo 0012'); dlg.get_by_role('button', name='Registrar pago').click()
         expect(page.get_by_text('Sin cuotas vencidas')).to_be_visible()
         # ---------- Portal: acceso del cliente, publicar actuación y documento ----------
@@ -404,6 +404,35 @@ try:
         assert dl.value.suggested_filename.startswith('Demanda presentada'), dl.value.suggested_filename
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/portal-cliente.png'))
         page.goto(WEB + '/clientes'); expect(page.get_by_role('heading', name='Página no encontrada')).to_be_visible()
+        ctx.close()
+
+        # ---------- Gerencia: vista rápida del expediente (panel lateral) ----------
+        ctx = browser.new_context(viewport={'width': 1440, 'height': 900}); ctx.add_cookies(cookies('manager')); page = ctx.new_page(); watch(page)
+        page.goto(WEB + '/expedientes'); quick = page.get_by_role('button', name=re.compile('^Vista rápida de '))
+        expect(quick.first).to_be_visible(); total = quick.count()
+        quick.first.click(); panel = page.get_by_role('dialog', name='Vista rápida del expediente')
+        expect(panel.locator('.panel-head h2')).to_be_visible(); expect(panel.locator('.panel-pager')).to_contain_text(f'1 / {total}')
+        first = panel.locator('.panel-head h2').inner_text(); assert page.url.endswith('/expedientes'), page.url
+        panel.get_by_role('tab', name='Honorarios y gastos').click(); expect(panel.locator('.panel-content .card').first).to_be_visible()
+        panel.get_by_role('tab', name='Tareas').click(); expect(panel.locator('.panel-content')).to_contain_text(re.compile('Tarea|tarea'))
+        if total >= 2:
+            panel.get_by_role('button', name='Expediente siguiente').click(); expect(panel.locator('.panel-pager')).to_contain_text(f'2 / {total}')
+            expect(panel.locator('.panel-head h2')).not_to_have_text(first); expect(panel.get_by_role('tab', name='Tareas')).to_have_attribute('aria-selected', 'true')
+        else:
+            expect(panel.get_by_role('button', name='Expediente siguiente')).to_be_disabled(); expect(panel.get_by_role('button', name='Expediente anterior')).to_be_disabled()
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/vista-rapida.png'))
+        page.keyboard.press('Escape'); expect(page.locator('.side-panel.open')).to_have_count(0)
+        quick.first.click(); panel.get_by_role('link', name='Ficha completa →').click()
+        expect(page).to_have_url(re.compile(r'/expedientes/[^/?]+')); expect(page.locator('.side-panel.open')).to_have_count(0)
+        for path in ('/agenda?todo=1&rango=mes', '/finanzas', '/cobranza', '/clientes', '/casos'):
+            page.goto(WEB + path); page.wait_for_load_state('networkidle')
+            if quick.count():
+                quick.first.click(); expect(panel.locator('.panel-head h2')).to_be_visible(); page.get_by_role('button', name='Cerrar vista rápida').click()
+        page.goto(WEB + '/expedientes'); quick.first.click(); expect(panel.locator('.panel-head h2')).to_be_visible()
+        for w in (360, 768):
+            page.set_viewport_size({'width': w, 'height': 900}); page.wait_for_timeout(250)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), ('vista rápida', w)
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/vista-rapida-movil.png'))
         ctx.close()
 
         # ---------- Superadmin: personal del estudio ----------

@@ -11,6 +11,7 @@ import {ProjectLink} from './Projects';
 import {ActivitiesTab, DeadlinesTab, HearingsTab, HistoryTab, TasksTab} from './Work';
 import {DocumentsTab} from './Documents';
 import {FinanceTab} from './Finance';
+import {QuickButton} from '../QuickView';
 
 const PER_PAGE = 25;
 const nextStatus: Record<CaseStatus, CaseStatus[]> = {draft: ['open'], open: ['in_progress', 'suspended', 'closed'], in_progress: ['suspended', 'closed'], suspended: ['in_progress', 'closed'], closed: ['in_progress']};
@@ -54,7 +55,7 @@ export function CasesPage() {
               <td data-label="Cliente">{pr ? <Link to={'/clientes/' + pr.clientId}>{pr.clientName}</Link> : '—'}</td>
               <td data-label="Responsable">{staffName(c.responsibleId)}</td>
               <td data-label="Estado"><CaseStatusTag status={c.status} /></td>
-              <td data-label="Acción"><Button secondary label={'Abrir expediente ' + c.title} onClick={() => navigate('/expedientes/' + c.id)}>Abrir →</Button></td>
+              <td data-label="Acción"><div className="row-actions"><QuickButton caseId={c.id} ids={items.map(x => x.id)} label={c.title} /><Button secondary label={'Abrir expediente ' + c.title} onClick={() => navigate('/expedientes/' + c.id)}>Abrir →</Button></div></td>
             </tr>; })}</tbody></table>
           <Pager page={p} pages={pages} total={items.length} unit="expedientes · 25 por página" onPage={n => { const q2 = new URLSearchParams(params); q2.set('page', String(n)); setParams(q2); }} />
         </> : <Empty title={active ? 'No hay expedientes que coincidan' : 'Aún no hay expedientes'}>{active ? 'Prueba otros filtros o límpialos.' : canCreate ? 'Crea uno desde un caso activo.' : 'Verás aquí los expedientes que te asignen.'}</Empty>;

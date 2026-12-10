@@ -4,6 +4,7 @@ import {all, api, qs} from '../api/client';
 import type {CaseView, ProjectPage, ProjectView} from '../api/types';
 import {useSession} from '../auth/session';
 import {CaseDialog, ProjectDialog} from '../forms';
+import {QuickButton} from '../QuickView';
 import {isDirection, kindLabel, projectStatusLabel} from '../labels';
 import {Async, Button, Card, Empty, FormDialog, Note, Page, Pager, Reason, Tag, invalid, useLoad, useToast, Select} from '../ui';
 import {CaseStatusTag, KindTag, ProjectStatusTag} from './Clients';
@@ -115,7 +116,7 @@ export function ProjectDetailPage() {
         <div><small>Socio responsable</small>{staffName(p.partnerId)}</div>
       </div></Card>
       <Card title={<>Expedientes del caso <small className="cost-count">{cases.length}</small></>} action={p.status === 'active' && (direction || me?.user.role === 'lawyer') && <Button onClick={() => setDialog('case')}>Nuevo expediente</Button>}>
-        {cases.length ? cases.map(c => <div className="list-item" key={c.id}><div className="grow"><Link to={'/expedientes/' + c.id}><b>{c.code} · {c.title}</b></Link><small>{[c.type && (c.type === 'judicial' ? 'Judicial' : 'Extrajudicial'), c.stage, c.nextAction && 'Próximo: ' + c.nextAction, c.responsibleId && 'Responsable: ' + staffName(c.responsibleId)].filter(Boolean).join(' · ')}</small></div><CaseStatusTag status={c.status} /></div>)
+        {cases.length ? cases.map(c => <div className="list-item" key={c.id}><div className="grow"><Link to={'/expedientes/' + c.id}><b>{c.code} · {c.title}</b></Link><small>{[c.type && (c.type === 'judicial' ? 'Judicial' : 'Extrajudicial'), c.stage, c.nextAction && 'Próximo: ' + c.nextAction, c.responsibleId && 'Responsable: ' + staffName(c.responsibleId)].filter(Boolean).join(' · ')}</small></div><CaseStatusTag status={c.status} /><QuickButton caseId={c.id} ids={cases.map(x => x.id)} label={c.title} /></div>)
           : <Note>{direction ? 'Este caso aún no tiene expedientes.' : 'No tienes expedientes asignados en este caso.'}</Note>}
       </Card>
       <ProjectDialog open={dialog === 'edit'} project={p} onClose={() => setDialog('')} onSaved={() => { toast('Caso actualizado'); data.reload(); }} />

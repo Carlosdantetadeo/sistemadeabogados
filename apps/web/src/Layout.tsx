@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {NavLink, Outlet, useLocation} from 'react-router-dom';
 import {useSession} from './auth/session';
 import {initials, roleLabel} from './labels';
+import {QuickViewProvider} from './QuickView';
 
 interface Item { to: string; label: string }
 interface Group { label: string; items: Item[] }
@@ -44,7 +45,7 @@ export function Layout() {
         <div className="crumb">LeixDei <span>/</span><b>{section}</b></div>
         <div className="head-actions"><span className="today">America/Lima · PEN</span></div>
       </header>
-      <div id="content" tabIndex={-1}><Outlet /></div>
+      <div id="content" tabIndex={-1}>{internal ? <QuickViewProvider><Outlet /></QuickViewProvider> : <Outlet />}</div>
     </main>
   </>;
 }
