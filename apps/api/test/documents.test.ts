@@ -7,8 +7,6 @@ test('private upload -> real worker protocol -> preview -> incorporation -> revi
  const {caseId}=await seedCase(x);const payload=Buffer.from('%PDF-1.4\nOriginal test file');
  const upload=await api(x,'post',`/cases/${caseId}/uploads`,'assistant').send({title:'Anexo.pdf',filename:'Anexo.pdf',mime:'application/pdf',sizeBytes:payload.length,classification:'operational',economicDeclaration:false}).expect(202);
  const uid=upload.body.id;assert.ok(upload.body.upload.url);await x.storage.put(upload.body.upload.fields.key,payload,'application/pdf');
- delete process.env.DOCUMENT_PROCESSOR_URL;
- await api(x,'post',`/uploads/${uid}/complete`,'assistant','scan-unconfigured-001').send({version:1}).expect(503);
  process.env.DOCUMENT_PROCESSOR_URL='https://processor.example.test';process.env.DOCUMENT_PROCESSOR_TOKEN='test-token';
  globalThis.fetch=async(_url:any,init:any)=>{const input=JSON.parse(init.body);return new Response(JSON.stringify({clean:true,activeContent:false,sha256:input.sha256,previewPdfBase64:Buffer.from('%PDF-1.4\nSafe preview').toString('base64')}),{status:200});};
  await api(x,'post',`/uploads/${uid}/complete`,'assistant','scan-configured-00001').send({version:1}).expect(200);

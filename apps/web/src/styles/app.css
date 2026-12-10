@@ -81,3 +81,12 @@ dialog .link-button{margin:-6px 0 12px}
 .agenda-overdue{border-color:#efc4bc}.agenda-overdue .card-head h2{color:#8c3326}
 .task-item .actions,.deadline-item .actions{justify-content:flex-end}
 @media(max-width:620px){.deadline-item .actions,.task-item .actions{flex-basis:100%}.segmented button{padding:8px 10px;font-size:12.5px}.agenda-time{width:48px}}
+/* Etapa 2b: documentos */
+.doc-item{align-items:center}
+.doc-icon{width:46px;height:54px;flex:none;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#8c3326;background:#fbf3f1}
+.doc-icon.kind-docx{color:#2a4f86;background:#eef3fb}.doc-icon.kind-jpg,.doc-icon.kind-jpeg,.doc-icon.kind-png{color:#40594a;background:#f1f6f2}
+.doc-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:0 0 14px}.doc-summary dt{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.doc-summary dd{margin:2px 0 0;font-size:14px;word-break:break-word}
+.doc-preview{display:block;width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#f4f4f2;margin:0 0 10px;object-fit:contain}
+.progress{font-size:13px;color:var(--green);margin:6px 0 0}
+input[type=file]{padding:9px;border:1px dashed #b9c9bd;border-radius:8px;background:#f8faf8;width:100%;font:inherit}
+@media(max-width:620px){.doc-summary{grid-template-columns:1fr}.doc-preview{height:300px}.doc-item .actions{flex-basis:100%}}

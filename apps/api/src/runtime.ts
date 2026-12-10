@@ -31,7 +31,7 @@ export class Runtime {
       requireThat(req.method==='GET'||req.method==='POST',405,'METHOD_NOT_ALLOWED','Método no permitido.');await this.worker.schedule();res.json(await this.worker.runOnce());return;
     }
     const path=req.path.replace(/^\/api\/v1/,'');const route=this.contract.match(req.method,path);if(!route)throw missing();
-    const {op,params}=route;const actor=await this.auth.session(req,req.method!=='GET');this.contract.validate(op,params,req.query,req.body);await this.auth.rateLimit('user:'+actor.id);
+    const {op,params}=route;const actor=await this.auth.session(req,req.method!=='GET');this.contract.validate(op,params,req.query,req.body);const ranged=['downloadVersion','previewUpload'].includes(op.operationId);await this.auth.rateLimit((ranged?'download:':'user:')+actor.id,ranged?600:300);
     const body=req.body||{},id=params.id||'',query=req.query;
     const response=await this.db.transaction(async sql=>{
       const current=await one(sql,`SELECT * FROM users WHERE id=$1 AND firm_id=$2 AND active AND session_version=$3${req.method==='GET'?'':' FOR UPDATE'}`,[actor.id,actor.firm_id,actor.session_version]);requireThat(current,401,'UNAUTHENTICATED','La cuenta o sesión cambió.');const u=asUser(current);

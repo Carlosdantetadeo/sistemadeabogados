@@ -108,7 +108,7 @@ SC['DeadlineInput']['required']=['title','dueOn','basis','responsibleId']
 SC['MailboxInput']['required']=['alias','holderId','responsibleId','calendarId','checkTime','timezone']
 SC['NoticeView']['properties']['title']=S
 SC['DeadlineView']['properties'].update({'responsibleId':ID,'backupId':ID,'basis':S,'cutoffTime':S,'filedAt':S})
-SC['ActivityView']['properties'].update({'type':S,'nextAction':S})
+SC['ActivityView']['properties'].update({'type':S,'nextAction':S,'documentIds':arr(ID)})
 SC['TaskView']['properties']['priority']=enum('low','normal','high')
 SC['MailboxView']['required']=['id','alias','responsibleId','checkTime','timezone','version']
 SC['MailboxView']['properties'].update({'holderId':ID,'supervisorId':ID,'lastCheckOn':DATE,'lastNoticeCount':{'type':'integer','minimum':0}})
@@ -127,6 +127,7 @@ SC['PrivateUpload']=obj({'url':{'type':'string','format':'uri'},'method':enum('P
 SC['UploadInput']=obj({'title':S,'filename':S,'mime':enum('application/pdf','image/jpeg','image/png','application/vnd.openxmlformats-officedocument.wordprocessingml.document'),'sizeBytes':{'type':'integer','minimum':1,'maximum':104857600},'classification':enum('operational','financial'),'economicDeclaration':BOOL},['title','filename','mime','sizeBytes','classification','economicDeclaration'])
 SC['UploadView']['properties'].update({'upload':ref('PrivateUpload'),'version':VER})
 SC['UploadView']['required'].append('version')
+SC['DocumentView']['properties'].update({'filename':S,'mime':S,'sizeBytes':{'type':'integer','minimum':0},'sequence':{'type':'integer','minimum':1},'updatedAt':TIME,'authorId':ID,'reviewStatus':enum('pending','reviewed')})
 SC['ImportInput']=obj({'filename':S,'sourceType':enum('csv','xlsx'),'sizeBytes':{'type':'integer','minimum':1,'maximum':26214400},'sha256':{'type':'string','pattern':'^[a-f0-9]{64}$'},'mapping':{'type':'object','additionalProperties':S}},['filename','sourceType','sizeBytes','sha256','mapping'])
 SC['ImportView']['properties'].update({'upload':ref('PrivateUpload'),'failureCode':S,'groups':arr(obj({'id':ID,'projectCode':S,'status':enum('valid','invalid')},['id','projectCode','status']))})
 SC['ImportView']['properties']['status']=enum('uploaded','validating','validated','confirmed','failed')

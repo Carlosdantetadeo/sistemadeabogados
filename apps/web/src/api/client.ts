@@ -81,3 +81,44 @@ export function qs(params: Record<string, string | undefined>) {
   const s = p.toString();
   return s ? '?' + s : '';
 }
+
+async function failure(r: Response): Promise<never> {
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) expiredListeners.forEach(fn => fn());
+  const code = data.code || 'ERROR';
+  throw new ApiError(r.status, code, friendly[code] || data.message || 'La solicitud no se pudo completar.');
+}
+
+/** Descarga un archivo privado por tramos de 1 MiB (la API autoriza cada tramo) y lo devuelve como Blob. */
+export async function download(path: string, onProgress?: (done: number, total: number) => void): Promise<Blob> {
+  const parts: ArrayBuffer[] = [];
+  let start = 0, total = 1, type = 'application/octet-stream';
+  while (start < total) {
+    let r: Response;
+    try { r = await fetch('/api/v1' + path, {credentials: 'same-origin', headers: {Range: `bytes=${start}-`}}); }
+    catch { throw new ApiError(0, 'NETWORK', friendly.NETWORK); }
+    if (!r.ok) await failure(r);
+    type = (r.headers.get('Content-Type') || type).split(';')[0];
+    const buf = await r.arrayBuffer();
+    const range = r.headers.get('Content-Range');
+    total = range ? Number(range.split('/')[1]) : buf.byteLength;
+    if (!buf.byteLength) break;
+    parts.push(buf); start += buf.byteLength; onProgress?.(start, total);
+  }
+  return new Blob(parts, {type});
+}
+
+/** Sube el archivo directo al almacenamiento privado con la dirección firmada que entregó la API. */
+export async function putFile(upload: {url: string; method?: string; headers?: Record<string, string>}, file: Blob) {
+  let r: Response;
+  try { r = await fetch(upload.url, {method: upload.method ?? 'PUT', headers: upload.headers, body: file}); }
+  catch { throw new ApiError(0, 'NETWORK', 'No se pudo enviar el archivo al almacenamiento. Revisa tu conexión e inténtalo de nuevo.'); }
+  if (!r.ok) throw new ApiError(r.status, 'STORAGE', 'El almacenamiento rechazó el archivo. Inténtalo de nuevo.');
+}
+
+/** Guarda un Blob como archivo en el equipo. */
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

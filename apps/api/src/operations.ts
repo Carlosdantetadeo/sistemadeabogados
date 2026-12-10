@@ -6,7 +6,9 @@ import {userView} from './core.js';
 import {hash,token} from './auth.js';
 import {pagination} from './paging.js';
 import {enqueue,encryptSecret} from './jobs.js';
-const activityView=(r:Row)=>({id:r.id,caseId:r.case_id,revisionId:r.revision_id,type:r.data.type,title:r.data.title,description:r.data.description,occurredAt:r.data.occurredAt,nextAction:r.data.nextAction||undefined,authorId:r.author_id,version:r.version});
+const activityView=(r:Row)=>({id:r.id,caseId:r.case_id,revisionId:r.revision_id,type:r.data.type,title:r.data.title,description:r.data.description,occurredAt:r.data.occurredAt,nextAction:r.data.nextAction||undefined,documentIds:r.data.documentIds?.length?r.data.documentIds:undefined,authorId:r.author_id,version:r.version});
+/** Documentos vinculados a una actuación: del mismo expediente, disponibles y operativos. */
+async function caseDocuments(sql:Sql,u:User,caseId:string,ids?:string[]){if(!ids?.length)return;requireThat(ids.length<=20&&new Set(ids).size===ids.length,422,'INVALID_DOCUMENTS','Revisa los documentos vinculados.');const r=await sql.query("SELECT count(*)::int n FROM documents WHERE id=ANY($1::uuid[]) AND firm_id=$2 AND case_id=$3 AND status='available' AND classification='operational'",[ids,u.firm_id,caseId]);requireThat(r.rows[0].n===ids.length,422,'INVALID_DOCUMENTS','Algún documento no pertenece al expediente o no está disponible.');}
 const taskView=(r:Row)=>({id:r.id,caseId:r.case_id,title:r.data.title,assigneeId:r.assignee_id,dueOn:r.data.dueOn,dueAt:r.data.dueAt,timezone:r.data.timezone,priority:r.data.priority,status:r.status,version:r.version});
 const hearingView=(r:Row)=>({id:r.id,caseId:r.case_id,...r.data,version:r.version});
 const noticeView=(r:Row)=>({id:r.id,caseId:r.case_id,source:r.data.source,title:r.data.title,receivedAt:r.received_at,registeredAt:r.registered_at,registeredBy:r.registered_by,supportVersionId:r.support_version_id||undefined,status:r.status,version:r.version});
@@ -22,7 +24,7 @@ export class Operations {
       if(op.startsWith('list'))return p.page((await sql.query(`SELECT * FROM ${config.table} WHERE case_id=$1 AND firm_id=$2 ORDER BY id LIMIT $3 OFFSET $4`,[id,u.firm_id,p.limit+1,p.offset])).rows.map(config.view));
       const rid=randomUUID();
       if(name==='Activity'){
-        const rev=randomUUID();await sql.query('INSERT INTO activities(id,firm_id,case_id,revision_id,author_id,data) VALUES($1,$2,$3,$4,$5,$6)',[rid,u.firm_id,id,rev,u.id,JSON.stringify(b)]);await sql.query('INSERT INTO activity_revisions(id,firm_id,activity_id,author_id,data) VALUES($1,$2,$3,$4,$5)',[rev,u.firm_id,rid,u.id,JSON.stringify(b)]);
+        await caseDocuments(sql,u,id,b.documentIds);const rev=randomUUID();await sql.query('INSERT INTO activities(id,firm_id,case_id,revision_id,author_id,data) VALUES($1,$2,$3,$4,$5,$6)',[rid,u.firm_id,id,rev,u.id,JSON.stringify(b)]);await sql.query('INSERT INTO activity_revisions(id,firm_id,activity_id,author_id,data) VALUES($1,$2,$3,$4,$5)',[rev,u.firm_id,rid,u.id,JSON.stringify(b)]);
       }else if(name==='Task'){
         await teamMember(sql,u,c,b.assigneeId);requireThat(b.dueOn||b.dueAt,422,'DUE_REQUIRED','Define un vencimiento.');if(b.dueAt)requireThat(b.timezone,422,'TIMEZONE_REQUIRED','Define la zona horaria.');await sql.query('INSERT INTO tasks(id,firm_id,case_id,assignee_id,data) VALUES($1,$2,$3,$4,$5)',[rid,u.firm_id,id,b.assigneeId,JSON.stringify(b)]);
       }else if(name==='Hearing'){
@@ -34,7 +36,7 @@ export class Operations {
     }
   }
   if(op==='updateActivity'){
-    internal(u);const a=await one(sql,'SELECT * FROM activities WHERE id=$1 AND firm_id=$2 FOR UPDATE',[id,u.firm_id]);if(!a)throw missing();await caseAccess(sql,u,a.case_id,'activity');version(a,b);const rev=randomUUID(),data={...a.data,...b};await sql.query('INSERT INTO activity_revisions(id,firm_id,activity_id,author_id,data,reason) VALUES($1,$2,$3,$4,$5,$6)',[rev,u.firm_id,id,u.id,JSON.stringify(data),b.reason]);await sql.query('UPDATE activities SET revision_id=$1,data=$2,version=version+1 WHERE id=$3 AND firm_id=$4',[rev,JSON.stringify(data),id,u.firm_id]);await audit(sql,u,id,op,a.case_id,b.reason,a.data,data);return activityView(await one(sql,'SELECT * FROM activities WHERE id=$1 AND firm_id=$2',[id,u.firm_id]));
+    internal(u);const a=await one(sql,'SELECT * FROM activities WHERE id=$1 AND firm_id=$2 FOR UPDATE',[id,u.firm_id]);if(!a)throw missing();await caseAccess(sql,u,a.case_id,'activity');version(a,b);await caseDocuments(sql,u,a.case_id,b.documentIds);const rev=randomUUID(),data={...a.data,...b};await sql.query('INSERT INTO activity_revisions(id,firm_id,activity_id,author_id,data,reason) VALUES($1,$2,$3,$4,$5,$6)',[rev,u.firm_id,id,u.id,JSON.stringify(data),b.reason]);await sql.query('UPDATE activities SET revision_id=$1,data=$2,version=version+1 WHERE id=$3 AND firm_id=$4',[rev,JSON.stringify(data),id,u.firm_id]);await audit(sql,u,id,op,a.case_id,b.reason,a.data,data);return activityView(await one(sql,'SELECT * FROM activities WHERE id=$1 AND firm_id=$2',[id,u.firm_id]));
   }
   if(op==='updateTask'){
     internal(u);const t=await one(sql,'SELECT * FROM tasks WHERE id=$1 AND firm_id=$2 FOR UPDATE',[id,u.firm_id]);if(!t)throw missing();await caseAccess(sql,u,t.case_id,'tasks');version(t,b);requireThat(u.role!=='assistant'||t.assignee_id===u.id,403,'FORBIDDEN','Solo puedes actualizar tus tareas.');requireThat(b.status!=='cancelled'||b.reason,422,'REASON_REQUIRED','Indica el motivo de cancelación.');await sql.query('UPDATE tasks SET status=$1,version=version+1 WHERE id=$2 AND firm_id=$3',[b.status,id,u.firm_id]);await audit(sql,u,id,op,t.case_id,b.reason,{status:t.status},{status:b.status});return taskView(await one(sql,'SELECT * FROM tasks WHERE id=$1 AND firm_id=$2',[id,u.firm_id]));

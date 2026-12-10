@@ -255,6 +255,37 @@ try:
         expect(page.locator('.list-item').filter(has_text='Audiencia única')).to_be_visible()
         page.get_by_role('tab', name='Historial').click(); hist = page.locator('.timeline')
         for t in ('Creó el expediente', 'Registró una actuación', 'Creó una tarea', 'Registró un plazo', 'Programó una audiencia'): expect(hist).to_contain_text(t)
+        # ---------- Documentos: carga privada, revisión, vista previa, versión, descarga y vínculo ----------
+        tmp = ROOT / 'apps/web/screenshots/_tmp'; tmp.mkdir(exist_ok=True)
+        good = tmp / 'Demanda.pdf'; good.write_bytes(b'%PDF-1.4' + bytes([10]) + b'1 0 obj << /Type /Catalog >> endobj trailer <<>>' + bytes([10]) + b'%%EOF' + bytes([10]))
+        bad = tmp / 'Peligroso.pdf'; bad.write_bytes(b'%PDF-1.4' + bytes([10]) + b'1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj' + bytes([10]) + b'%%EOF' + bytes([10]))
+        page.goto(case_url); page.get_by_role('tab', name='Documentos').click(); expect(page.get_by_text('Sin documentos')).to_be_visible()
+        page.get_by_role('button', name='Subir documento').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Archivo', exact=True).set_input_files(str(bad)); dlg.get_by_role('button', name='Subir y revisar').click()
+        expect(dlg.get_by_role('alert')).to_contain_text('contenido activo')
+        dlg.get_by_label('Archivo', exact=True).set_input_files(str(good)); dlg.get_by_label('Nombre del documento (opcional)', exact=True).fill('Demanda presentada')
+        dlg.get_by_role('button', name='Subir y revisar').click()
+        dlg = page.locator('dialog[open]'); expect(dlg.get_by_role('heading', name='Revisa antes de incorporar')).to_be_visible()
+        expect(dlg.locator('iframe.doc-preview')).to_have_count(1); expect(dlg).to_contain_text('Sin contenido activo')
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/documento-revision.png'))
+        dlg.get_by_role('button', name='Incorporar al expediente').click(); expect(dlg.get_by_role('heading', name='Revisa antes de incorporar')).to_be_visible()  # sin la casilla no se incorpora
+        dlg.get_by_label('Revisé el archivo y el destino es el correcto').check(); dlg.get_by_role('button', name='Incorporar al expediente').click()
+        doc = page.locator('.doc-item').filter(has_text='Demanda presentada'); expect(doc).to_contain_text('PDF')
+        with page.expect_download() as dl: doc.get_by_role('button', name='Descargar Demanda presentada').click()
+        assert dl.value.suggested_filename == 'Demanda presentada.pdf', dl.value.suggested_filename
+        assert Path(dl.value.path()).read_bytes() == good.read_bytes(), 'La descarga no coincide con el archivo subido'
+        doc.get_by_role('button', name='Nueva versión de Demanda presentada').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Archivo', exact=True).set_input_files(str(good)); dlg.get_by_role('button', name='Subir y revisar').click()
+        dlg = page.locator('dialog[open]'); dlg.get_by_label('Revisé el archivo y el destino es el correcto').check(); dlg.get_by_role('button', name='Incorporar al expediente').click()
+        expect(doc).to_contain_text('Versión 2')
+        doc.get_by_role('button', name='Versiones de Demanda presentada').click(); expect(page.locator('dialog[open] .list-item')).to_have_count(2); page.locator('dialog[open]').get_by_role('button', name='Cerrar', exact=True).click()
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/documentos.png'))
+        page.get_by_role('tab', name='Actuaciones').click(); page.get_by_role('button', name='Registrar actuación').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Título', exact=True).fill('Se adjunta demanda'); dlg.get_by_label('Descripción', exact=True).fill('Copia de la demanda presentada.')
+        dlg.get_by_label('Documento relacionado (opcional)', exact=True).select_option(label='Demanda presentada · PDF'); dlg.get_by_role('button', name='Registrar').click()
+        expect(page.locator('.timeline-item').filter(has_text='Se adjunta demanda')).to_contain_text('Documento: Demanda presentada')
+        for f in (good, bad): f.unlink()
+        tmp.rmdir()
         page.get_by_role('link', name='Agenda').click(); page.get_by_role('button', name='Todo el estudio').click()
         for t in ('Preparar anexos', 'Absolver excepciones', 'Audiencia única', '10:30'): expect(page.locator('#content')).to_contain_text(t)
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/agenda.png'))
@@ -295,7 +326,7 @@ try:
         ctx.close()
         browser.close()
     assert not errors, errors
-    print('PASS: web etapas 1 y 2a — agenda, casillas, actuaciones, tareas, plazos, audiencias, historial; acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
+    print('PASS: web etapas 1 y 2 — documentos (carga, revisión, versiones, descarga), agenda, casillas, actuaciones, tareas, plazos, audiencias, historial; acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
 finally:
     for proc in (web, api):
         # En Windows npx abre un proceso hijo: se cierra todo el árbol.

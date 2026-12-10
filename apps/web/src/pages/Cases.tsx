@@ -9,6 +9,7 @@ import {Async, Button, Card, Empty, Field, FormDialog, Note, Page, Pager, Reason
 import {CaseStatusTag, KindTag} from './Clients';
 import {ProjectLink} from './Projects';
 import {ActivitiesTab, DeadlinesTab, HearingsTab, HistoryTab, TasksTab} from './Work';
+import {DocumentsTab} from './Documents';
 
 const PER_PAGE = 25;
 const nextStatus: Record<CaseStatus, CaseStatus[]> = {draft: ['open'], open: ['in_progress', 'suspended', 'closed'], in_progress: ['suspended', 'closed'], suspended: ['in_progress', 'closed'], closed: ['in_progress']};
@@ -62,8 +63,8 @@ export function CasesPage() {
   </Page>;
 }
 
-type Tab = 'ficha' | 'actuaciones' | 'tareas' | 'plazos' | 'audiencias' | 'historial' | 'equipo';
-const tabs: [Tab, string][] = [['ficha', 'Resumen'], ['actuaciones', 'Actuaciones'], ['tareas', 'Tareas'], ['plazos', 'Plazos'], ['audiencias', 'Audiencias'], ['historial', 'Historial'], ['equipo', 'Equipo y permisos']];
+type Tab = 'ficha' | 'actuaciones' | 'documentos' | 'tareas' | 'plazos' | 'audiencias' | 'historial' | 'equipo';
+const tabs: [Tab, string][] = [['ficha', 'Resumen'], ['actuaciones', 'Actuaciones'], ['documentos', 'Documentos'], ['tareas', 'Tareas'], ['plazos', 'Plazos'], ['audiencias', 'Audiencias'], ['historial', 'Historial'], ['equipo', 'Equipo y permisos']];
 
 export function CaseDetailPage() {
   const {id = ''} = useParams();
@@ -109,9 +110,9 @@ export function CaseDetailPage() {
           <div><small>Suplente</small>{staffName(c.backupId)}</div>
           <div><small>Código</small>{c.code}</div>
         </div></Card>
-        <Note>Los documentos del expediente llegan en la siguiente entrega de la etapa 2.</Note>
       </>}
       {tab === 'actuaciones' && <ActivitiesTab caseId={c.id} />}
+      {tab === 'documentos' && <DocumentsTab caseId={c.id} />}
       {tab === 'tareas' && <TasksTab caseId={c.id} />}
       {tab === 'plazos' && <DeadlinesTab caseId={c.id} />}
       {tab === 'audiencias' && <HearingsTab caseId={c.id} />}

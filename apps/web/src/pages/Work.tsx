@@ -3,6 +3,7 @@ import {all, api} from '../api/client';
 import type {ActivityView, AuditView, DeadlineView, HearingView, NoticeView, TaskView} from '../api/types';
 import {useSession} from '../auth/session';
 import {activityTypes, auditActionLabel, daysUntil, deadlineStatusLabel, fmtDateTime, fmtDay, practicing, priorityLabel, roleLabel, taskStatusLabel, today} from '../labels';
+import {DocumentSelect, downloadVersion, useCaseDocuments} from './Documents';
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Reason, Select, Tag, invalid, useLoad, useToast} from '../ui';
 
 /** Perú no tiene horario de verano: la hora local del formulario se guarda con -05:00. */
@@ -24,6 +25,7 @@ export function ActivitiesTab({caseId}: { caseId: string }) {
   const {staffName} = useSession();
   const toast = useToast();
   const data = useLoad(s => all<ActivityView>(`/cases/${caseId}/activities`, 20, s).then(xs => xs.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))), [caseId]);
+  const docs = useCaseDocuments(caseId);
   const [dialog, setDialog] = useState<'' | 'new' | ActivityView>('');
   const editing = typeof dialog === 'object' ? dialog : undefined;
   return <>
@@ -33,6 +35,7 @@ export function ActivitiesTab({caseId}: { caseId: string }) {
           <b>{a.title}</b> {a.type && <Tag tone="blue">{activityTypes[a.type] ?? a.type}</Tag>}
           <p className="activity-text">{a.description}</p>
           {a.nextAction && <small>Próximo paso: {a.nextAction}</small>}
+          {a.documentIds?.map(id => { const d = docs.data?.find(x => x.id === id); return d?.currentVersionId ? <small key={id}>Documento: <button className="link-button" onClick={() => downloadVersion(d.currentVersionId!, d.title, d.mime).catch(e => toast((e as Error).message))}>{d.title}</button></small> : null; })}
           <small>{fmtDateTime(a.occurredAt)} · {staffName(a.authorId)} · <button className="link-button" onClick={() => setDialog(a)}>Corregir</button></small>
         </div>)}
       </div> : <Empty title="Sin actuaciones">Registra escritos, resoluciones, reuniones o llamadas para llevar la historia del expediente.</Empty>}</Async>
@@ -40,7 +43,7 @@ export function ActivitiesTab({caseId}: { caseId: string }) {
     <FormDialog title={editing ? 'Corregir actuación' : 'Registrar actuación'} open={dialog !== ''} onClose={() => setDialog('')} submitLabel={editing ? 'Guardar corrección' : 'Registrar'} onSubmit={async f => {
       const body = {type: text(f, 'type'), title: text(f, 'title') || invalid('Indica un título.'), description: text(f, 'description') || invalid('Describe la actuación.'), occurredAt: limaIso(text(f, 'occurredAt')), nextAction: optional(f, 'nextAction')};
       if (editing) await api.patch('/activities/' + editing.id, {...body, reason: text(f, 'reason'), version: editing.version});
-      else await api.post(`/cases/${caseId}/activities`, body);
+      else await api.post(`/cases/${caseId}/activities`, {...body, documentIds: optional(f, 'documentId') ? [text(f, 'documentId')] : undefined});
       toast(editing ? 'Actuación corregida' : 'Actuación registrada'); data.reload();
     }}>
       <div className="form-grid">
@@ -49,6 +52,7 @@ export function ActivitiesTab({caseId}: { caseId: string }) {
       </div>
       <Field label="Título" name="title" required key={'t' + (editing?.id ?? 'new')} defaultValue={editing?.title} maxLength={200} />
       <TextArea label="Descripción" name="description" required key={'x' + (editing?.id ?? 'new')} defaultValue={editing?.description} />
+      {!editing && <DocumentSelect docs={docs.data ?? []} label="Documento relacionado (opcional)" name="documentId" />}
       <Field label="Próximo paso (opcional)" name="nextAction" key={'n' + (editing?.id ?? 'new')} defaultValue={editing?.nextAction} maxLength={200} />
       {editing && <Reason label="Motivo de la corrección" />}
       <Note>Las correcciones guardan la versión anterior en el historial.</Note>
@@ -132,6 +136,7 @@ export function DeadlinesTab({caseId}: { caseId: string }) {
     const [notices, deadlines] = await Promise.all([all<NoticeView>(`/cases/${caseId}/notices`, 20, s), all<DeadlineView>(`/cases/${caseId}/deadlines`, 20, s)]);
     return {notices: notices.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt)), deadlines};
   }, [caseId]);
+  const docs = useCaseDocuments(caseId);
   const [dialog, setDialog] = useState<'' | 'notice' | {deadlineFor: NoticeView} | {file: DeadlineView} | {cancel: DeadlineView} | {resolve: NoticeView}>('');
   const [withDeadline, setWithDeadline] = useState(true);
   const canPractice = practicing(me?.user.role);
@@ -185,7 +190,7 @@ export function DeadlinesTab({caseId}: { caseId: string }) {
           const linked = deadlines.filter(d => d.noticeId === n.id);
           return <div className="list-item" key={n.id}><div className="grow"><b>{n.title || n.source}</b>
             <div className="tags"><Tag tone={n.status === 'treated' ? '' : 'gold'}>{n.status === 'treated' ? 'Tratada' : 'Por tratar'}</Tag></div>
-            <small>{n.source} · recibida {fmtDateTime(n.receivedAt)} · {linked.length ? `${linked.length} plazo(s)` : 'sin plazos'}</small></div>
+            <small>{n.source} · recibida {fmtDateTime(n.receivedAt)} · {linked.length ? `${linked.length} plazo(s)` : 'sin plazos'}{n.supportVersionId ? ' · con documento' : ''}</small></div>
             {n.status === 'untreated' && <div className="actions">
               <Button secondary onClick={() => setDialog({deadlineFor: n})}>Agregar plazo</Button>
               {canPractice && <Button secondary onClick={() => setDialog({resolve: n})}>Marcar tratada</Button>}
@@ -195,7 +200,7 @@ export function DeadlinesTab({caseId}: { caseId: string }) {
       </Card>
 
       <FormDialog wide title="Registrar notificación" open={dialog === 'notice'} onClose={() => setDialog('')} submitLabel="Registrar" onSubmit={async f => {
-        const notice = await api.post<NoticeView>(`/cases/${caseId}/notices`, {source: text(f, 'source'), receivedAt: limaIso(text(f, 'receivedAt')), title: text(f, 'title') || invalid('Indica qué se notificó.')});
+        const notice = await api.post<NoticeView>(`/cases/${caseId}/notices`, {source: text(f, 'source'), receivedAt: limaIso(text(f, 'receivedAt')), title: text(f, 'title') || invalid('Indica qué se notificó.'), supportVersionId: docs.data?.find(d => d.id === text(f, 'supportId'))?.currentVersionId});
         if (withDeadline) await api.post(`/notices/${notice.id}/deadlines`, deadlineBody(f));
         toast(withDeadline ? 'Notificación y plazo registrados' : 'Notificación registrada'); data.reload();
       }}>
@@ -204,6 +209,7 @@ export function DeadlinesTab({caseId}: { caseId: string }) {
           <Select label="Medio" name="source" defaultValue="SINOE">{['SINOE', 'Casilla electrónica', 'Cédula física', 'Mesa de partes', 'Correo electrónico', 'Otro'].map(s => <option key={s}>{s}</option>)}</Select>
           <Field label="Recibida el" name="receivedAt" type="datetime-local" required defaultValue={nowLocal()} />
         </div>
+        <DocumentSelect docs={docs.data ?? []} label="Documento notificado (opcional)" name="supportId" />
         <label className="check"><input type="checkbox" checked={withDeadline} onChange={e => setWithDeadline(e.target.checked)} />Esta notificación genera un plazo</label>
         {withDeadline && <div className="sub-form">{deadlineFields}</div>}
         <Note>El sistema no calcula plazos: indica la fecha de vencimiento ya computada y su fundamento.</Note>
