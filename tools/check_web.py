@@ -13,6 +13,7 @@ API_PORT, WEB_PORT = 3100, 4173
 WEB = f'http://127.0.0.1:{WEB_PORT}'
 from datetime import datetime, timedelta, timezone as _tz
 TODAY_PLUS_5 = (datetime.now(_tz(timedelta(hours=-5))) + timedelta(days=5)).strftime('%Y-%m-%d')
+TODAY_MINUS_3 = (datetime.now(_tz(timedelta(hours=-5))) - timedelta(days=3)).strftime('%Y-%m-%d')
 NPX = 'npx.cmd' if os.name == 'nt' else 'npx'
 
 
@@ -101,7 +102,7 @@ try:
         expect(page.locator('.sidebar')).to_contain_text('María Cárdenas')
         expect(page.locator('.sidebar')).to_contain_text('Gerente')
         nav = [x.strip().lower() for x in page.locator('nav[aria-label="Navegación principal"]').inner_text().split('\n') if x.strip()]
-        assert nav == ['trabajo diario', 'agenda', 'casillas electrónicas', 'cartera', 'clientes', 'casos', 'expedientes'], nav
+        assert nav == ['trabajo diario', 'agenda', 'casillas electrónicas', 'cartera', 'clientes', 'casos', 'expedientes', 'finanzas', 'resumen', 'cobranza'], nav
         page.get_by_role('link', name='Casos').click(); expect(page.get_by_text('Aún no hay casos')).to_be_visible()
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/casos-vacio.png'))
 
@@ -286,6 +287,41 @@ try:
         expect(page.locator('.timeline-item').filter(has_text='Se adjunta demanda')).to_contain_text('Documento: Demanda presentada')
         for f in (good, bad): f.unlink()
         tmp.rmdir()
+        # ---------- Finanzas: honorario, cuotas, pagos, gastos, cobro con comprobante, resumen y cobranza ----------
+        page.get_by_role('tab', name='Honorarios y gastos').click(); expect(page.get_by_text('Sin honorario pactado')).to_be_visible()
+        page.get_by_role('button', name='Pactar honorario').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Monto fijo (opcional)', exact=True).fill('3,000'); dlg.get_by_label('Porcentaje de éxito (opcional)', exact=True).fill('10')
+        dlg.get_by_label('Condición de éxito (opcional)', exact=True).fill('sentencia favorable'); assert_aligned(dlg, 'Pactar honorario'); dlg.get_by_role('button', name='Guardar honorario').click()
+        expect(page.locator('.fee-terms')).to_contain_text('3,000.00'); expect(page.locator('.fee-terms')).to_contain_text('10 %')
+        for kind, amount, due in (('anticipo', '1000', ''), ('cuota', '1000', TODAY_MINUS_3), ('hito', '1000', TODAY_PLUS_5)):
+            page.get_by_role('button', name='Agregar cuota').click(); dlg = page.locator('dialog[open]')
+            dlg.get_by_label('Tipo', exact=True).select_option(kind); dlg.get_by_label('Importe (S/)', exact=True).fill(amount)
+            if due: dlg.get_by_label('Vence el (opcional)', exact=True).fill(due)
+            dlg.get_by_role('button', name='Agregar cuota').click(); expect(dlg).to_be_hidden()
+        page.get_by_role('button', name='Registrar pago de Anticipo').click(); dlg = page.locator('dialog[open]')
+        expect(dlg.get_by_label('Importe (S/)', exact=True)).to_have_value('1000.00'); dlg.get_by_label('Medio o referencia', exact=True).fill('Transferencia BCP 001')
+        dlg.get_by_role('button', name='Registrar pago').click()
+        tiles = page.locator('.money-tiles').first; expect(tiles).to_contain_text('Cobrado'); expect(tiles).to_contain_text('1,000.00'); expect(tiles.locator('.late')).to_contain_text('1,000.00')
+        expect(page.locator('.list-item').filter(has_text='Cuota').first).to_contain_text('Vencida')
+        page.get_by_role('button', name='Registrar gasto').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Descripción', exact=True).fill('Tasa por ofrecimiento de pruebas'); dlg.get_by_label('Importe', exact=True).fill('80')
+        assert_aligned(dlg, 'Registrar gasto'); dlg.get_by_role('button', name='Registrar gasto').click()
+        cost = page.locator('.cost-item').filter(has_text='Tasa por ofrecimiento de pruebas'); expect(cost).to_contain_text('Por cobrar al cliente')
+        cost.get_by_role('checkbox').check(); page.get_by_role('button', name='Preparar cobro').click(); page.locator('dialog[open]').get_by_role('button', name='Preparar cobro').click()
+        expect(cost).to_contain_text('En cobro'); page.get_by_role('button', name='Registrar comprobante').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Número', exact=True).fill('F001-000123'); dlg.get_by_role('button', name='Registrar comprobante').click()
+        bill = page.locator('.list-item').filter(has_text='Factura F001-000123'); expect(bill).to_contain_text('Por cobrar')
+        bill.get_by_role('button', name='Registrar abono').click(); dlg = page.locator('dialog[open]'); dlg.get_by_label('Medio o referencia', exact=True).fill('Yape'); dlg.get_by_role('button', name='Registrar abono').click()
+        expect(bill).to_contain_text('Pagado')
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/honorarios.png'), full_page=True)
+        page.get_by_role('link', name='Resumen').click(); expect(page.get_by_role('heading', name='Resumen financiero')).to_be_visible()
+        big = page.locator('.money-tiles.big'); expect(big).to_contain_text('Honorarios por cobrar'); expect(big.locator('.late')).to_contain_text('1,000.00')
+        expect(page.locator('.project-table')).to_contain_text('Cobro de facturas impagas')
+        page.screenshot(path=str(ROOT / 'apps/web/screenshots/finanzas-resumen.png'))
+        page.get_by_role('link', name='Cobranza').click(); page.get_by_role('button', name='Solo vencidas').click()
+        due = page.locator('.list-item').filter(has_text='Cuota'); expect(due).to_have_count(1); due.get_by_role('button').click()
+        dlg = page.locator('dialog[open]'); dlg.get_by_label('Medio o referencia', exact=True).fill('Efectivo, recibo 0012'); dlg.get_by_role('button', name='Registrar pago').click()
+        expect(page.get_by_text('Sin cuotas vencidas')).to_be_visible()
         page.get_by_role('link', name='Agenda').click(); page.get_by_role('button', name='Todo el estudio').click()
         for t in ('Preparar anexos', 'Absolver excepciones', 'Audiencia única', '10:30'): expect(page.locator('#content')).to_contain_text(t)
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/agenda.png'))
@@ -294,7 +330,7 @@ try:
         box = page.locator('.list-item').filter(has_text='SINOE María Cárdenas'); expect(box).to_contain_text('Pendiente de revisar hoy')
         box.get_by_role('button', name='Confirmar revisión de hoy').click(); dlg = page.locator('dialog[open]'); dlg.get_by_label('Notificaciones nuevas', exact=True).fill('2'); dlg.get_by_role('button', name='Confirmar revisión').click()
         expect(box).to_contain_text('Revisada hoy · 2 notificación(es)')
-        for path in ('/agenda', '/casillas', '/clientes', '/casos', '/expedientes', case_url.replace(WEB, ''), case_url.replace(WEB, '') + '?tab=plazos', case_url.replace(WEB, '') + '?tab=tareas'):
+        for path in ('/finanzas', '/cobranza', case_url.replace(WEB, '') + '?tab=finanzas', '/agenda', '/casillas', '/clientes', '/casos', '/expedientes', case_url.replace(WEB, ''), case_url.replace(WEB, '') + '?tab=plazos', case_url.replace(WEB, '') + '?tab=tareas'):
             page.goto(WEB + path); page.locator('h1').wait_for(); no_overflow(page, path)
         page.set_viewport_size({'width': 390, 'height': 844}); page.goto(WEB + '/casos'); page.locator('h1').wait_for()
         page.screenshot(path=str(ROOT / 'apps/web/screenshots/casos-movil.png'))
@@ -316,6 +352,13 @@ try:
         page.goto(case_url); page.get_by_role('tab', name='Equipo y permisos').click()
         expect(page.get_by_text('Solo quien gestiona accesos del expediente ve y cambia los permisos individuales.')).to_be_visible()
         expect(page.get_by_role('button', name='Transferir responsable')).to_have_count(0)
+        expect(page.get_by_role('link', name='Cobranza')).to_have_count(0)
+        page.get_by_role('tab', name='Honorarios y gastos').click(); expect(page.get_by_text('Los importes del expediente los ve gerencia')).to_be_visible()
+        expect(page.locator('#content')).not_to_contain_text('3,000.00')
+        page.get_by_role('button', name='Registrar gasto').click(); dlg = page.locator('dialog[open]')
+        dlg.get_by_label('Descripción', exact=True).fill('Copias certificadas'); dlg.get_by_label('Importe', exact=True).fill('15.50'); dlg.get_by_role('button', name='Registrar gasto').click()
+        expect(page.get_by_text('Gasto registrado: gerencia lo aprobará')).to_be_visible()
+        page.goto(WEB + '/finanzas'); expect(page.locator('.state-box.error, [role=alert]').first).to_be_visible()
         ctx.close()
 
         # ---------- Cliente: portal, sin cartera interna ----------
@@ -326,7 +369,7 @@ try:
         ctx.close()
         browser.close()
     assert not errors, errors
-    print('PASS: web etapas 1 y 2 — documentos (carga, revisión, versiones, descarga), agenda, casillas, actuaciones, tareas, plazos, audiencias, historial; acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
+    print('PASS: web etapas 1, 2 y 3 — finanzas (honorario, cuotas, pagos, gastos, comprobante, abonos, resumen, cobranza, gasto de abogado sin ver importes), documentos (carga, revisión, versiones, descarga), agenda, casillas, actuaciones, tareas, plazos, audiencias, historial; acceso con MFA, clientes, casos, expedientes, equipo/permisos, traspaso, estados, conflicto de versión, filtros en URL, perfiles, sesión vencida, 360/768/1440, sin errores de navegador.')
 finally:
     for proc in (web, api):
         # En Windows npx abre un proceso hijo: se cierra todo el árbol.

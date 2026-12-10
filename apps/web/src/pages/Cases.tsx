@@ -10,6 +10,7 @@ import {CaseStatusTag, KindTag} from './Clients';
 import {ProjectLink} from './Projects';
 import {ActivitiesTab, DeadlinesTab, HearingsTab, HistoryTab, TasksTab} from './Work';
 import {DocumentsTab} from './Documents';
+import {FinanceTab} from './Finance';
 
 const PER_PAGE = 25;
 const nextStatus: Record<CaseStatus, CaseStatus[]> = {draft: ['open'], open: ['in_progress', 'suspended', 'closed'], in_progress: ['suspended', 'closed'], suspended: ['in_progress', 'closed'], closed: ['in_progress']};
@@ -63,8 +64,8 @@ export function CasesPage() {
   </Page>;
 }
 
-type Tab = 'ficha' | 'actuaciones' | 'documentos' | 'tareas' | 'plazos' | 'audiencias' | 'historial' | 'equipo';
-const tabs: [Tab, string][] = [['ficha', 'Resumen'], ['actuaciones', 'Actuaciones'], ['documentos', 'Documentos'], ['tareas', 'Tareas'], ['plazos', 'Plazos'], ['audiencias', 'Audiencias'], ['historial', 'Historial'], ['equipo', 'Equipo y permisos']];
+type Tab = 'ficha' | 'actuaciones' | 'documentos' | 'tareas' | 'plazos' | 'audiencias' | 'historial' | 'finanzas' | 'equipo';
+const tabs: [Tab, string][] = [['ficha', 'Resumen'], ['actuaciones', 'Actuaciones'], ['documentos', 'Documentos'], ['tareas', 'Tareas'], ['plazos', 'Plazos'], ['audiencias', 'Audiencias'], ['historial', 'Historial'], ['finanzas', 'Honorarios y gastos'], ['equipo', 'Equipo y permisos']];
 
 export function CaseDetailPage() {
   const {id = ''} = useParams();
@@ -117,6 +118,7 @@ export function CaseDetailPage() {
       {tab === 'plazos' && <DeadlinesTab caseId={c.id} />}
       {tab === 'audiencias' && <HearingsTab caseId={c.id} />}
       {tab === 'historial' && <HistoryTab caseId={c.id} />}
+      {tab === 'finanzas' && <FinanceTab caseId={c.id} projectId={c.projectId} />}
       {tab === 'equipo' && <Async state={team} loadingText="Cargando equipo…">{({grants}) => <>
         <Card title="Equipo vigente" action={canManage && <Button secondary onClick={() => setDialog('transfer')}>Transferir responsable</Button>}>
           {current.length ? current.map(a => <div className="list-item" key={a.id}><div className="grow"><b>{staffName(a.userId)}</b><small>{functionLabel[a.function] ?? a.function} · desde {fmtDate(a.validFrom)}{a.validUntil ? ' hasta ' + fmtDate(a.validUntil) : ''}</small></div></div>) : <Note>Sin asignaciones vigentes.</Note>}

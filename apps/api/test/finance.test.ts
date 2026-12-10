@@ -9,8 +9,13 @@ test('money is exact; approval, reservations, idempotency, external invoice and 
  const repeat=await api(x,'post',`/cases/${caseId}/costs`,'manager','create-cost-idempotent-001').send({...body}).expect(201);assert.equal(create.body.id,repeat.body.id);
  await api(x,'post',`/cases/${caseId}/costs`,'manager','create-cost-idempotent-001').send({...body,quantity:'4'}).expect(409);
  const id=create.body.id;
- await api(x,'post',`/costs/${id}/approvals`,'manager','self-approval-rejected-001').send({decision:'approve',reason:'Revisado por el autor',version:1}).expect(403);
- await api(x,'post',`/costs/${id}/approvals`,'admin','independent-approval-001').send({decision:'approve',reason:'Revisión independiente',version:1}).expect(200);
+ // Lo registrado por gerencia queda aprobado; lo registrado por un abogado espera a gerencia y él no lo ve ni lo aprueba.
+ assert.equal(create.body.approval,'approved');
+ const byLawyer=await api(x,'post',`/cases/${caseId}/costs`,'lawyer','lawyer-cost-000000001').send({...body,description:'Copias'}).expect(201);assert.equal(byLawyer.body.approval,'registered');
+ await api(x,'post',`/costs/${byLawyer.body.id}/approvals`,'lawyer','lawyer-self-approve-001').send({decision:'approve',reason:'Revisado por el autor',version:1}).expect(403);
+ const pending=await api(x,'get','/finance/costs-to-approve','manager').expect(200);assert.deepEqual(pending.body.items.map((c:any)=>c.id),[byLawyer.body.id]);assert.ok(pending.body.items[0].caseCode);
+ await api(x,'get','/finance/costs-to-approve','lawyer').expect(403);
+ await api(x,'post',`/costs/${byLawyer.body.id}/approvals`,'manager','independent-approval-001').send({decision:'approve',reason:'Revisión de gerencia',version:1}).expect(200);
  const attempts=await Promise.all(['reserve-first-000001','reserve-second-00001'].map(k=>api(x,'post',`/projects/${project}/billing-drafts`,'manager',k).send({costIds:[id],currency:'PEN'})));
  assert.deepEqual(attempts.map(r=>r.status).sort(),[201,409]);const draft=attempts.find(r=>r.status===201)!.body;
  const invoice=await api(x,'post',`/billing-drafts/${draft.id}/confirm`,'manager','confirm-invoice-000001').send({documentType:'Factura',externalReference:'F001-TEST',issuedOn:'2026-10-31',dueOn:'2026-11-30',version:1}).expect(200);assert.ok(invoice.body.invoiceId);
@@ -22,6 +27,7 @@ test('money is exact; approval, reservations, idempotency, external invoice and 
  for(const actor of ['lawyer','assistant','client'])await api(x,'get',`/cases/${caseId}/costs`,actor).expect(403);
  }finally{await x.close();}
 });
-test('global administrative visibility alone does not authorize project economics',async()=>{
- const x=await setup();try{const {caseId}=await seedCase(x,false);await api(x,'get',`/cases/${caseId}`,'admin').expect(200);await api(x,'get',`/cases/${caseId}/costs`,'admin').expect(403);}finally{await x.close();}
+test('direction sees the economics of the whole firm; a lawyer needs an explicit project grant',async()=>{
+ const x=await setup();try{const {caseId}=await seedCase(x,false);await api(x,'get',`/cases/${caseId}/costs`,'admin').expect(200);await api(x,'get',`/cases/${caseId}/finance`,'admin').expect(200);
+ await api(x,'get',`/cases/${caseId}`,'lawyer').expect(200);await api(x,'get',`/cases/${caseId}/finance`,'lawyer').expect(403);await api(x,'get',`/cases/${caseId}/costs`,'lawyer').expect(403);}finally{await x.close();}
 });

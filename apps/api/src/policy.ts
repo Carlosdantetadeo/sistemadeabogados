@@ -35,7 +35,9 @@ export async function caseAccess(sql:Sql,u:User,id:string,action='read',lock=fal
   }
   return c;
 }
-export async function economic(sql:Sql,u:User,c:Row){requireThat(direction(u),403,'FORBIDDEN','Acción no permitida.');await caseAccess(sql,u,c.id,'economic');requireThat(await one(sql,'SELECT 1 FROM project_grants WHERE project_id=$1 AND firm_id=$2 AND user_id=$3 AND economic AND (valid_until IS NULL OR valid_until>now())',[c.project_id,u.firm_id,u.id]),403,'FORBIDDEN','Falta autorización económica de proyecto.');}
+/** Finanzas (simplificación aprobada 2026-12-09): gerencia y superadmin ven la economía de todo su estudio;
+ *  abogados y asistentes solo con acceso económico explícito al proyecto. */
+export async function economic(sql:Sql,u:User,c:Row){requireThat(['manager','superadmin','lawyer','assistant'].includes(u.role),403,'FORBIDDEN','Acción no permitida.');await caseAccess(sql,u,c.id,'read');if(direction(u))return;requireThat(await one(sql,'SELECT 1 FROM project_grants WHERE project_id=$1 AND firm_id=$2 AND user_id=$3 AND economic AND (valid_until IS NULL OR valid_until>now())',[c.project_id,u.firm_id,u.id]),403,'FORBIDDEN','Falta autorización económica de proyecto.');}
 export async function teamMember(sql:Sql,u:User,c:Row,id:string,roles=['lawyer','assistant','manager','superadmin']){
   const member=await one(sql,'SELECT * FROM users WHERE id=$1 AND firm_id=$2 AND active',[id,u.firm_id]);requireThat(member&&roles.includes(member.role),422,'INVALID_TEAM','La cuenta no es compatible con la función.');
   const scope=caseScope(member as User);requireThat(await one(sql,`SELECT c.id FROM cases c WHERE c.id=$${scope.values.length+1} AND ${scope.clause}`,[...scope.values,c.id]),422,'INVALID_TEAM','La cuenta no tiene acceso vigente.');return member;

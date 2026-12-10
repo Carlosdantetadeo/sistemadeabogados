@@ -58,9 +58,12 @@ test('fee agreement is pacted per case, bono de éxito needs a second approval, 
 test('a revoked economic grant blocks a replayed idempotent fee mutation',async()=>{
  const x=await setup();try{
  const {project,caseId}=await seedCase(x,true);
- const create=await api(x,'post',`/cases/${caseId}/fee-agreement`,'manager','revocable-fee-agreement01').send({currency:'PEN',fixedAmount:'500.00'}).expect(201);
- await x.db.query('DELETE FROM project_grants WHERE firm_id=$1 AND project_id=$2 AND user_id=$3',[x.firm,project,x.users.manager.id]);
- await api(x,'post',`/cases/${caseId}/fee-agreement`,'manager','revocable-fee-agreement01').send({currency:'PEN',fixedAmount:'500.00'}).expect(403);
+ // Un abogado solo maneja honorarios con acceso económico explícito al proyecto.
+ await api(x,'post',`/cases/${caseId}/fee-agreement`,'lawyer','lawyer-without-grant-001').send({currency:'PEN',fixedAmount:'500.00'}).expect(403);
+ await x.db.query('INSERT INTO project_grants(id,firm_id,project_id,user_id,economic) VALUES(gen_random_uuid(),$1,$2,$3,true) ON CONFLICT(project_id,user_id) DO UPDATE SET economic=true',[x.firm,project,x.users.lawyer.id]);
+ const create=await api(x,'post',`/cases/${caseId}/fee-agreement`,'lawyer','revocable-fee-agreement01').send({currency:'PEN',fixedAmount:'500.00'}).expect(201);
+ await x.db.query('DELETE FROM project_grants WHERE firm_id=$1 AND project_id=$2 AND user_id=$3',[x.firm,project,x.users.lawyer.id]);
+ await api(x,'post',`/cases/${caseId}/fee-agreement`,'lawyer','revocable-fee-agreement01').send({currency:'PEN',fixedAmount:'500.00'}).expect(403);
  assert.equal(create.body.currency,'PEN');
  }finally{await x.close();}
 });

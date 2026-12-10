@@ -16,7 +16,8 @@ export function Layout() {
   // Solo se muestran las secciones que ya trabajan con datos reales del estudio.
   const groups: Group[] = internal
     ? [{label: 'Trabajo diario', items: [{to: '/agenda', label: 'Agenda'}, {to: '/casillas', label: 'Casillas electrónicas'}]},
-       {label: 'Cartera', items: [{to: '/clientes', label: 'Clientes'}, {to: '/casos', label: 'Casos'}, {to: '/expedientes', label: 'Expedientes'}]}]
+       {label: 'Cartera', items: [{to: '/clientes', label: 'Clientes'}, {to: '/casos', label: 'Casos'}, {to: '/expedientes', label: 'Expedientes'}]},
+       ...(me.user.role === 'manager' || me.user.role === 'superadmin' ? [{label: 'Finanzas', items: [{to: '/finanzas', label: 'Resumen'}, {to: '/cobranza', label: 'Cobranza'}]}] : [])]
     : [{label: 'Mi portal', items: [{to: '/portal', label: 'Mis expedientes'}]}];
   const section = groups.flatMap(g => g.items).find(i => location.pathname.startsWith(i.to))?.label ?? 'Inicio';
 

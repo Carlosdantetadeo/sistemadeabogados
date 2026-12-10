@@ -9995,7 +9995,7 @@
       "get": {
         "operationId": "listCosts",
         "summary": "Costos autorizados",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas.",
         "x-requirements": [
           "R07",
           "R13",
@@ -10135,7 +10135,7 @@
       "post": {
         "operationId": "createCost",
         "summary": "Registrar costo",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Cantidad >0, precio >=0, redondear línea a 2 decimales.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Cantidad >0, precio >=0, redondear línea a 2 decimales.",
         "x-requirements": [
           "R07",
           "R13"
@@ -10287,7 +10287,7 @@
       "patch": {
         "operationId": "updateCost",
         "summary": "Corregir costo pendiente",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Reservado/facturado no editable; corrección aprobado vuelve a revisión.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Reservado/facturado no editable; corrección aprobado vuelve a revisión.",
         "x-requirements": [
           "R07",
           "R13"
@@ -10429,7 +10429,7 @@
       "post": {
         "operationId": "approveCost",
         "summary": "Aprobar o rechazar",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Persona revisora distinta de quien registra, también para ajustes.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Persona revisora distinta de quien registra, también para ajustes.",
         "x-requirements": [
           "R07",
           "R13"
@@ -10581,7 +10581,7 @@
       "post": {
         "operationId": "adjustCost",
         "summary": "Ajuste separado",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Referencia al original, importe firmado y motivo; aprobación independiente.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Referencia al original, importe firmado y motivo; aprobación independiente.",
         "x-requirements": [
           "R07",
           "R13"
@@ -10733,7 +10733,7 @@
       "post": {
         "operationId": "createBillingDraft",
         "summary": "Preparar borrador",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Costos aprobados de mismo proyecto/moneda; reservar una sola vez y congelar líneas.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Costos aprobados de mismo proyecto/moneda; reservar una sola vez y congelar líneas.",
         "x-requirements": [
           "R08",
           "R13",
@@ -10886,7 +10886,7 @@
       "post": {
         "operationId": "confirmBilling",
         "summary": "Comprobante externo",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Referencia, tipo, emisión y vencimiento. Confirmación y estados atómicos; no emisión fiscal ni impuestos automáticos.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Referencia, tipo, emisión y vencimiento. Confirmación y estados atómicos; no emisión fiscal ni impuestos automáticos.",
         "x-requirements": [
           "R08",
           "R13"
@@ -11038,7 +11038,7 @@
       "post": {
         "operationId": "cancelBilling",
         "summary": "Liberar reservas",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas.",
         "x-requirements": [
           "R08",
           "R13"
@@ -11190,7 +11190,7 @@
       "get": {
         "operationId": "exportBilling",
         "summary": "CSV protegido",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Neutralizar prefijos de fórmulas, revalidar acceso y expiración.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Neutralizar prefijos de fórmulas, revalidar acceso y expiración.",
         "x-requirements": [
           "R08",
           "R13"
@@ -11323,7 +11323,7 @@
       "post": {
         "operationId": "createPayment",
         "summary": "Registrar abono",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Misma moneda, no exceder saldo; registro no es conciliación bancaria.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Misma moneda, no exceder saldo; registro no es conciliación bancaria.",
         "x-requirements": [
           "R08",
           "R13"
@@ -11475,7 +11475,7 @@
       "post": {
         "operationId": "reversePayment",
         "summary": "Revertir abono",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Conservar original.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Conservar original.",
         "x-requirements": [
           "R08",
           "R13"
@@ -11627,7 +11627,7 @@
       "get": {
         "operationId": "getFeeAgreement",
         "summary": "Honorario pactado del expediente",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas.",
         "x-requirements": [
           "R13",
           "R16",
@@ -11750,7 +11750,7 @@
       "post": {
         "operationId": "createFeeAgreement",
         "summary": "Pactar honorario del expediente",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Uno por expediente, nunca por proyecto; honorario distinto del costo operativo de R07.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Uno por expediente, nunca por proyecto; honorario distinto del costo operativo de R07.",
         "x-requirements": [
           "R13",
           "R23"
@@ -11902,7 +11902,7 @@
       "post": {
         "operationId": "createFeeInstallment",
         "summary": "Registrar cuota, anticipo o bono de éxito",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Monto determinado por quien lo registra, sin cálculo automático.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Monto determinado por quien lo registra, sin cálculo automático.",
         "x-requirements": [
           "R13",
           "R23"
@@ -12054,7 +12054,7 @@
       "post": {
         "operationId": "approveFeeInstallment",
         "summary": "Aprobar bono de éxito",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Persona revisora distinta de quien lo registra, igual que la aprobación de costos de R07.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Persona revisora distinta de quien lo registra, igual que la aprobación de costos de R07.",
         "x-requirements": [
           "R13",
           "R23"
@@ -12206,7 +12206,7 @@
       "post": {
         "operationId": "createFeeReceipt",
         "summary": "Registrar recibo del cliente",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. No exige factura ni comprobante externo previo; puede registrarse antes que cualquier facturación de R08.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. No exige factura ni comprobante externo previo; puede registrarse antes que cualquier facturación de R08.",
         "x-requirements": [
           "R13",
           "R23"
@@ -12358,7 +12358,7 @@
       "post": {
         "operationId": "reverseFeeReceipt",
         "summary": "Revertir recibo",
-        "description": "Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas. Conservar original; saldo se recalcula desde los recibos vigentes.",
+        "description": "Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas. Conservar original; saldo se recalcula desde los recibos vigentes.",
         "x-requirements": [
           "R13",
           "R23"
@@ -12500,6 +12500,523 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{id}/finance": {
+      "get": {
+        "operationId": "getCaseFinance",
+        "summary": "Estado económico del expediente",
+        "description": "Gerencia y superadmin ven la economía de todo su estudio; abogados y asistentes solo con acceso económico explícito al proyecto. Honorario, cuotas con lo pagado y saldo, recibos, gastos por estado y cobros de gastos con sus abonos.",
+        "x-requirements": [
+          "R07",
+          "R08",
+          "R13",
+          "R23"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado autorizado. Revalidar perfil, asignación/publicación y clasificación antes de entregar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseFinanceView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente o fuera del ámbito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de versión o estado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tamaño excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio incumplida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacidad deshabilitada o servicio no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/summary": {
+      "get": {
+        "operationId": "getFinanceSummary",
+        "summary": "Resumen financiero del estudio",
+        "description": "Solo gerencia/superadmin. Por moneda: por cobrar, vencido, cobrado en el mes, gastos por cobrar y comprobantes con saldo; expedientes con saldo.",
+        "x-requirements": [
+          "R07",
+          "R08",
+          "R13",
+          "R23"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Resultado autorizado. Revalidar perfil, asignación/publicación y clasificación antes de entregar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinanceSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente o fuera del ámbito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de versión o estado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tamaño excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio incumplida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacidad deshabilitada o servicio no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/receivables": {
+      "get": {
+        "operationId": "listReceivables",
+        "summary": "Cuotas por cobrar",
+        "description": "Solo gerencia/superadmin. Cuotas con saldo de todo el estudio; overdue=true solo vencidas.",
+        "x-requirements": [
+          "R13",
+          "R23"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado autorizado. Revalidar perfil, asignación/publicación y clasificación antes de entregar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableViewPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente o fuera del ámbito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de versión o estado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tamaño excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio incumplida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacidad deshabilitada o servicio no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/finance/costs-to-approve": {
+      "get": {
+        "operationId": "listCostsToApprove",
+        "summary": "Gastos por aprobar",
+        "description": "Solo gerencia/superadmin. Gastos registrados por el equipo que esperan aprobación.",
+        "x-requirements": [
+          "R07",
+          "R13"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado autorizado. Revalidar perfil, asignación/publicación y clasificación antes de entregar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostViewPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente o fuera del ámbito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de versión o estado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tamaño excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio incumplida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacidad deshabilitada o servicio no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -18024,6 +18541,38 @@
           "version": {
             "type": "integer",
             "minimum": 1
+          },
+          "category": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unitPrice": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "reimbursable": {
+            "type": "boolean"
+          },
+          "approvedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originalCostId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "caseTitle": {
+            "type": "string"
           }
         },
         "required": [
@@ -20024,6 +20573,634 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CostView"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "InstallmentStatusView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "feeAgreementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "partial",
+              "paid",
+              "overdue",
+              "cancelled"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "registeredBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approvedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "paid": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "feeAgreementId",
+          "kind",
+          "amount",
+          "status",
+          "registeredBy",
+          "version",
+          "paid",
+          "balance",
+          "overdue"
+        ]
+      },
+      "ReceivableView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "feeAgreementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "partial",
+              "paid",
+              "overdue",
+              "cancelled"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "registeredBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approvedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "paid": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseCode": {
+            "type": "string"
+          },
+          "caseTitle": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "agreementVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "feeAgreementId",
+          "kind",
+          "amount",
+          "status",
+          "registeredBy",
+          "version",
+          "paid",
+          "balance",
+          "overdue",
+          "caseId",
+          "caseCode",
+          "caseTitle",
+          "currency",
+          "agreementVersion"
+        ]
+      },
+      "ReceiptStatusView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "feeAgreementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "installmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "registeredBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reversesId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reversed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "feeAgreementId",
+          "amount",
+          "currency",
+          "date",
+          "reference",
+          "registeredBy"
+        ]
+      },
+      "PaymentStatusView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?\\d+\\.\\d{2}$",
+            "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "reversesId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reversed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "invoiceId",
+          "amount",
+          "currency",
+          "date",
+          "reference"
+        ]
+      },
+      "CaseFinanceView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agreement": {
+            "$ref": "#/components/schemas/FeeAgreementView"
+          },
+          "installments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallmentStatusView"
+            }
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceiptStatusView"
+            }
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "currency": {
+                "type": "string"
+              },
+              "scheduled": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$",
+                "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+              },
+              "received": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$",
+                "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+              },
+              "balance": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$",
+                "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+              },
+              "overdue": {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$",
+                "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+              }
+            },
+            "required": [
+              "currency",
+              "scheduled",
+              "received",
+              "balance",
+              "overdue"
+            ]
+          },
+          "costs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "currency": {
+                  "type": "string"
+                },
+                "toApprove": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "toApproveCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "toBill": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "inBilling": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "billed": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                }
+              },
+              "required": [
+                "currency",
+                "toApprove",
+                "toApproveCount",
+                "toBill",
+                "inBilling",
+                "billed"
+              ]
+            }
+          },
+          "billing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "projectId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "total": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "lineCount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "invoice": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "documentType": {
+                      "type": "string"
+                    },
+                    "externalReference": {
+                      "type": "string"
+                    },
+                    "issuedOn": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "dueOn": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "paid": {
+                      "type": "string",
+                      "pattern": "^-?\\d+\\.\\d{2}$",
+                      "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                    },
+                    "balance": {
+                      "type": "string",
+                      "pattern": "^-?\\d+\\.\\d{2}$",
+                      "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                    },
+                    "overdue": {
+                      "type": "boolean"
+                    },
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PaymentStatusView"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "version",
+                    "paid",
+                    "balance",
+                    "overdue",
+                    "payments"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "projectId",
+                "currency",
+                "status",
+                "version",
+                "total",
+                "lineCount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "caseId",
+          "costs",
+          "billing"
+        ]
+      },
+      "FinanceSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "currency": {
+                  "type": "string"
+                },
+                "receivable": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "overdue": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "collectedMonth": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "costsToBill": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "invoicedOutstanding": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                }
+              },
+              "required": [
+                "currency",
+                "receivable",
+                "overdue",
+                "collectedMonth",
+                "costsToBill",
+                "invoicedOutstanding"
+              ]
+            }
+          },
+          "costsToApprove": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "caseId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "caseCode": {
+                  "type": "string"
+                },
+                "caseTitle": {
+                  "type": "string"
+                },
+                "clientName": {
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "scheduled": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "received": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "balance": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "overdue": {
+                  "type": "string",
+                  "pattern": "^-?\\d+\\.\\d{2}$",
+                  "description": "Decimal exacto; moneda separada. No usar punto flotante para operaciones."
+                },
+                "nextDueOn": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "caseId",
+                "caseCode",
+                "caseTitle",
+                "currency",
+                "scheduled",
+                "received",
+                "balance",
+                "overdue"
+              ]
+            }
+          }
+        },
+        "required": [
+          "today",
+          "currencies",
+          "costsToApprove",
+          "cases"
+        ]
+      },
+      "ReceivableViewPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivableView"
             }
           },
           "nextCursor": {

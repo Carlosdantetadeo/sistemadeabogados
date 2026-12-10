@@ -57,3 +57,33 @@ export interface UploadView {
   id: string; caseId: string; status: 'quarantine' | 'analyzing' | 'preview_ready' | 'rejected' | 'incorporated'; sha256?: string; previewAvailable: boolean; reason?: string; version: number;
   upload?: {url: string; method?: string; headers?: Record<string, string>; fields: Record<string, string>; expiresAt: string};
 }
+// ---------- Finanzas (etapa 3) ----------
+export type Money = string;
+export interface FeeAgreementView { id: string; caseId: string; currency: string; fixedAmount?: Money; successCondition?: string; successPercentage?: string; status: string; createdBy: string; version: number }
+export interface InstallmentStatusView {
+  id: string; feeAgreementId: string; kind: string; dueOn?: string; amount: Money; status: 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled'; notes?: string;
+  registeredBy: string; approvedBy?: string; version: number; paid: Money; balance: Money; overdue: boolean;
+}
+export interface ReceivableView extends InstallmentStatusView { caseId: string; caseCode: string; caseTitle: string; clientName?: string; currency: string; agreementVersion: number }
+export interface ReceiptStatusView { id: string; feeAgreementId: string; installmentId?: string; amount: Money; currency: string; date: string; reference: string; registeredBy: string; reversesId?: string; reversed?: boolean }
+export interface PaymentStatusView { id: string; invoiceId: string; amount: Money; currency: string; date: string; reference: string; reversesId?: string; reversed?: boolean }
+export interface BillingStatus {
+  id: string; projectId: string; currency: string; status: 'draft' | 'confirmed' | 'cancelled'; version: number; total: Money; lineCount: number;
+  invoice?: {id: string; documentType?: string; externalReference?: string; issuedOn?: string; dueOn?: string; version: number; paid: Money; balance: Money; overdue: boolean; payments: PaymentStatusView[]};
+}
+export interface CaseFinanceView {
+  caseId: string; agreement?: FeeAgreementView; installments?: InstallmentStatusView[]; receipts?: ReceiptStatusView[];
+  totals?: {currency: string; scheduled: Money; received: Money; balance: Money; overdue: Money};
+  costs: {currency: string; toApprove: Money; toApproveCount: number; toBill: Money; inBilling: Money; billed: Money}[];
+  billing: BillingStatus[];
+}
+export interface CostView {
+  id: string; caseId: string; description: string; amount: Money; currency: string; registeredBy: string; approval: 'registered' | 'approved' | 'rejected';
+  billing: 'pending' | 'reserved' | 'invoiced' | 'cancelled'; version: number; category?: string; date?: string; quantity?: string; unitPrice?: Money;
+  reimbursable?: boolean; approvedBy?: string; originalCostId?: string; caseCode?: string; caseTitle?: string;
+}
+export interface FinanceSummary {
+  today: string; costsToApprove: number;
+  currencies: {currency: string; receivable: Money; overdue: Money; collectedMonth: Money; costsToBill: Money; invoicedOutstanding: Money}[];
+  cases: {caseId: string; caseCode: string; caseTitle: string; clientName?: string; currency: string; scheduled: Money; received: Money; balance: Money; overdue: Money; nextDueOn?: string}[];
+}

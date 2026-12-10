@@ -258,8 +258,8 @@ test('profile changes rewrite scope without economic grants, suspension removes 
   await api(x,'get',`/cases/${e2.caseId}`,'promoted').expect(200);
   await api(x,'get',`/cases/${e2.caseId}/grants`,'promoted').expect(200);
   assert.ok((await api(x,'get','/cases','promoted').expect(200)).body.items.some((c:any)=>c.id===e2.caseId));
-  // ...but no economic access: no project grant or economic action was created.
-  await api(x,'get',`/cases/${e1.caseId}/costs`,'promoted').expect(403);
+  // Gerencia ve la economía de todo su estudio por su perfil (simplificación 2026-12-09), sin crear permisos económicos.
+  await api(x,'get',`/cases/${e1.caseId}/costs`,'promoted').expect(200);
   assert.equal((await x.db.query('SELECT count(*)::integer n FROM project_grants WHERE user_id=$1',[pid])).rows[0].n,0);
   assert.equal((await x.db.query("SELECT count(*)::integer n FROM case_grants WHERE user_id=$1 AND 'economic'=ANY(actions)",[pid])).rows[0].n,0);
 

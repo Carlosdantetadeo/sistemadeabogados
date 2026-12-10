@@ -1,11 +1,13 @@
 import {randomUUID} from 'node:crypto';
 import {Decimal} from 'decimal.js';
 import {Sql,Row,one} from './db.js';
-import {User,caseAccess,economic,audit,version,internal} from './policy.js';
+import {User,caseAccess,economic,audit,version,internal,direction} from './policy.js';
 import {missing,requireThat} from './errors.js';
 import {pagination} from './paging.js';
 import {projectAccess} from './core.js';
-export const costView=(c:Row)=>({id:c.id,caseId:c.case_id,description:c.description,amount:new Decimal(c.amount).toFixed(2),currency:c.currency,registeredBy:c.registered_by,approval:c.approval,billing:c.billing,version:c.version});
+export const costView=(c:Row)=>({id:c.id,caseId:c.case_id,description:c.description,amount:new Decimal(c.amount).toFixed(2),currency:c.currency,registeredBy:c.registered_by,approval:c.approval,billing:c.billing,version:c.version,
+  category:c.data?.category||undefined,date:c.data?.date||undefined,quantity:c.quantity!=null?new Decimal(c.quantity).toString():undefined,unitPrice:c.unit_price!=null?new Decimal(c.unit_price).toFixed(2):undefined,reimbursable:typeof c.data?.reimbursable==='boolean'?c.data.reimbursable:undefined,
+  approvedBy:c.approved_by||undefined,originalCostId:c.original_cost_id||undefined,...(c.case_code?{caseCode:c.case_code,caseTitle:c.case_title}:{})});
 export const paymentView=(p:Row)=>({id:p.id,invoiceId:p.invoice_id,amount:new Decimal(p.amount).toFixed(2),currency:p.currency,date:p.date instanceof Date?p.date.toISOString().slice(0,10):p.date,reference:p.reference,reversesId:p.reverses_id||undefined});
 export function csvCell(v:unknown){let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 export function csv(rows:unknown[][]){return '\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');}
@@ -17,12 +19,14 @@ export class Finance {
   if(!['listCosts','createCost','updateCost','approveCost','adjustCost','createBillingDraft','confirmBilling','cancelBilling','exportBilling','createPayment','reversePayment'].includes(op))return undefined;
   internal(u);
   if(op==='listCosts'||op==='createCost'){
-    const c=await caseAccess(sql,u,id);await economic(sql,u,c);
-    if(op==='listCosts'){const p=pagination(q,u,op+id);return p.page((await sql.query('SELECT * FROM costs WHERE case_id=$1 AND firm_id=$2 ORDER BY id LIMIT $3 OFFSET $4',[id,u.firm_id,p.limit+1,p.offset])).rows.map(costView));}
+    // Registrar un gasto lo puede hacer cualquier persona del equipo con permiso de actuación; verlos exige acceso económico.
+    const c=op==='createCost'?await caseAccess(sql,u,id,'activity'):await caseAccess(sql,u,id);if(op==='listCosts')await economic(sql,u,c);
+    if(op==='listCosts'){const p=pagination(q,u,op+id);return p.page((await sql.query("SELECT * FROM costs WHERE case_id=$1 AND firm_id=$2 ORDER BY coalesce(data->>'date','') DESC,id LIMIT $3 OFFSET $4",[id,u.firm_id,p.limit+1,p.offset])).rows.map(costView));}
     if(b.activityId)requireThat(await one(sql,'SELECT 1 FROM activities WHERE id=$1 AND case_id=$2 AND firm_id=$3',[b.activityId,id,u.firm_id]),422,'INVALID_ACTIVITY','Actuación incompatible.');
     if(b.documentId)requireThat(await one(sql,"SELECT 1 FROM documents WHERE id=$1 AND case_id=$2 AND firm_id=$3 AND classification='financial' AND status='available'",[b.documentId,id,u.firm_id]),422,'INVALID_DOCUMENT','Comprobante incompatible.');
     const quantity=new Decimal(b.quantity),price=new Decimal(b.unitPrice);requireThat(quantity.gt(0)&&price.gte(0)&&quantity.decimalPlaces()<=4&&quantity.lt('100000000000000')&&price.lt('100000000000000'),422,'INVALID_AMOUNT','Cantidad o precio no válido.');const amount=quantity.mul(price).toDecimalPlaces(2,Decimal.ROUND_HALF_UP);requireThat(amount.abs().lt('10000000000000000'),422,'INVALID_AMOUNT','Importe fuera de rango.');
-    const costId=randomUUID();await sql.query('INSERT INTO costs(id,firm_id,case_id,activity_id,registered_by,description,currency,quantity,unit_price,amount,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[costId,u.firm_id,id,b.activityId||null,u.id,b.description,b.currency,quantity.toFixed(4),price.toFixed(4),amount.toFixed(2),JSON.stringify(b)]);await audit(sql,u,costId,op,id,undefined,undefined,{amount:amount.toFixed(2),currency:b.currency},true);return costView(await this.cost(sql,u,costId));
+    // Lo registrado por gerencia queda aprobado; lo de abogados y asistentes espera la aprobación de gerencia.
+    const costId=randomUUID();await sql.query('INSERT INTO costs(id,firm_id,case_id,activity_id,registered_by,description,currency,quantity,unit_price,amount,data,approval) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',[costId,u.firm_id,id,b.activityId||null,u.id,b.description,b.currency,quantity.toFixed(4),price.toFixed(4),amount.toFixed(2),JSON.stringify({...b,autoApproved:direction(u)||undefined}),direction(u)?'approved':'registered']);await audit(sql,u,costId,op,id,undefined,undefined,{amount:amount.toFixed(2),currency:b.currency},true);return costView(await one(sql,'SELECT * FROM costs WHERE id=$1 AND firm_id=$2',[costId,u.firm_id]));
   }
   if(['updateCost','approveCost','adjustCost'].includes(op)){
     const c=await this.cost(sql,u,id,true);version(c,b);
@@ -30,12 +34,12 @@ export class Finance {
       requireThat(c.approval==='registered'&&c.billing==='pending',409,'COST_NOT_REVIEWABLE','El costo no está pendiente de aprobación.');const registrar=await one(sql,'SELECT person_id FROM users WHERE id=$1',[c.registered_by]);requireThat(registrar.person_id!==u.person_id,403,'SELF_APPROVAL','No puedes aprobar tu propio registro.');
       await sql.query('UPDATE costs SET approval=$1,approved_by=$2,data=data||$3::jsonb,version=version+1 WHERE id=$4 AND firm_id=$5',[b.decision==='approve'?'approved':'rejected',u.id,JSON.stringify({approvalReason:b.reason}),id,u.firm_id]);
     }else if(op==='adjustCost'){
-      requireThat(c.billing==='invoiced',409,'COST_NOT_INVOICED','El ajuste requiere un costo facturado.');const amount=new Decimal(b.amount);requireThat(!amount.isZero(),422,'INVALID_AMOUNT','El ajuste no puede ser cero.');const aid=randomUUID();await sql.query('INSERT INTO costs(id,firm_id,case_id,registered_by,original_cost_id,description,currency,quantity,unit_price,amount,data) VALUES($1,$2,$3,$4,$5,$6,$7,1,$8,$9,$10)',[aid,u.firm_id,c.case_id,u.id,id,'Ajuste: '+c.description,c.currency,amount.toFixed(4),amount.toFixed(2),JSON.stringify(b)]);await audit(sql,u,aid,op,c.case_id,b.reason,undefined,{amount:amount.toFixed(2)},true);return costView(await this.cost(sql,u,aid));
+      requireThat(c.billing==='invoiced',409,'COST_NOT_INVOICED','El ajuste requiere un costo facturado.');const amount=new Decimal(b.amount);requireThat(!amount.isZero(),422,'INVALID_AMOUNT','El ajuste no puede ser cero.');const aid=randomUUID();await sql.query('INSERT INTO costs(id,firm_id,case_id,registered_by,original_cost_id,description,currency,quantity,unit_price,amount,data,approval) VALUES($1,$2,$3,$4,$5,$6,$7,1,$8,$9,$10,$11)',[aid,u.firm_id,c.case_id,u.id,id,'Ajuste: '+c.description,c.currency,amount.toFixed(4),amount.toFixed(2),JSON.stringify(b),direction(u)?'approved':'registered']);await audit(sql,u,aid,op,c.case_id,b.reason,undefined,{amount:amount.toFixed(2)},true);return costView(await this.cost(sql,u,aid));
     }else{
       requireThat(c.billing==='pending'&&!c.original_cost_id,409,'IMMUTABLE_COST','Costo reservado/facturado o ajuste no editable.');requireThat(!b.activityId||await one(sql,'SELECT 1 FROM activities WHERE id=$1 AND case_id=$2 AND firm_id=$3',[b.activityId,c.case_id,u.firm_id]),422,'INVALID_ACTIVITY','Actuación incompatible.');
       if(b.documentId)requireThat(await one(sql,"SELECT 1 FROM documents WHERE id=$1 AND case_id=$2 AND firm_id=$3 AND classification='financial'",[b.documentId,c.case_id,u.firm_id]),422,'INVALID_DOCUMENT','Comprobante incompatible.');
       const quantity=new Decimal(b.quantity??c.quantity),price=new Decimal(b.unitPrice??c.unit_price);requireThat(quantity.gt(0)&&price.gte(0),422,'INVALID_AMOUNT','Importe no válido.');const amount=quantity.mul(price).toDecimalPlaces(2,Decimal.ROUND_HALF_UP);
-      await sql.query("UPDATE costs SET description=$1,currency=$2,quantity=$3,unit_price=$4,amount=$5,activity_id=$6,approval='registered',approved_by=NULL,registered_by=$7,data=data||$8::jsonb,version=version+1 WHERE id=$9 AND firm_id=$10",[b.description??c.description,b.currency??c.currency,quantity.toFixed(4),price.toFixed(4),amount.toFixed(2),b.activityId??c.activity_id,u.id,JSON.stringify(b),id,u.firm_id]);
+      await sql.query("UPDATE costs SET description=$1,currency=$2,quantity=$3,unit_price=$4,amount=$5,activity_id=$6,approval=$11,approved_by=NULL,registered_by=$7,data=data||$8::jsonb,version=version+1 WHERE id=$9 AND firm_id=$10",[b.description??c.description,b.currency??c.currency,quantity.toFixed(4),price.toFixed(4),amount.toFixed(2),b.activityId??c.activity_id,u.id,JSON.stringify(b),id,u.firm_id,direction(u)?'approved':'registered']);
     }
     await audit(sql,u,id,op,c.case_id,b.reason,{approval:c.approval,billing:c.billing},undefined,true);return costView(await this.cost(sql,u,id));
   }

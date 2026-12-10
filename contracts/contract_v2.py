@@ -161,7 +161,7 @@ def build():
         return op
     global_policy='Dirección: todos los expedientes de su estudio; equipo: asignación vigente y permiso de acción. Clasificación económica se valida aparte. Portal solo mediante proyección publicada.'
     manage='Solo gerente/superadministrador activo del mismo estudio; no exige CaseGrant por expediente. No permite quitar el alcance global por una revocación individual.'
-    finance='Solo gerente/superadministrador con permiso económico y acceso económico explícito al proyecto y expedientes; no basta consulta global. Decimales exactos y monedas separadas.'
+    finance='Gerencia y superadmin del mismo estudio; abogados y asistentes solo con acceso económico explícito al proyecto (simplificación aprobada 2026-12-09). Registrar un gasto basta con permiso de actuación; lo registrado por gerencia queda aprobado. Decimales exactos y monedas separadas.'
     endpoint('/me','get','getMe','Sesión verificada','R01',global_policy,out='SessionView')
     endpoint('/app/capabilities','get','getCapabilities','Capacidades de la web/PWA','R11 R12','No devuelve datos privados para trabajar sin conexión.',out='AppCapabilities')
     endpoint('/admin/health','get','getHealth','Estado de servicios y restauración','R01 R14','Solo superadmin; sin contenido de expedientes, credenciales ni importes.',out='HealthView')
@@ -249,6 +249,26 @@ def build():
     endpoint('/installments/{id}/approvals','post','approveFeeInstallment','Aprobar bono de éxito','R23',finance+' Persona revisora distinta de quien lo registra, igual que la aprobación de costos de R07.',body='ApprovalInput',out='FeeInstallmentView',idem=True)
     endpoint('/fee-agreements/{id}/receipts','post','createFeeReceipt','Registrar recibo del cliente','R23',finance+' No exige factura ni comprobante externo previo; puede registrarse antes que cualquier facturación de R08.',body='FeeReceiptInput',out='FeeReceiptView',idem=True)
     endpoint('/receipts/{id}/reversals','post','reverseFeeReceipt','Revertir recibo','R23',finance+' Conservar original; saldo se recalcula desde los recibos vigentes.',body='Reason',out='FeeReceiptView',idem=True)
+    # Etapa 3 (2026-12-09): lecturas de finanzas para la web.
+    SC['CostView']['properties'].update({'category':S,'date':DATE,'quantity':S,'unitPrice':MONEY,'reimbursable':BOOL,'approvedBy':ID,'originalCostId':ID,'caseCode':S,'caseTitle':S})
+    inst=json.loads(json.dumps(SC['FeeInstallmentView']));inst['properties'].update({'paid':MONEY,'balance':MONEY,'overdue':BOOL});inst['required']+=['paid','balance','overdue'];schemas['InstallmentStatusView']=inst
+    rec=json.loads(json.dumps(inst));rec['properties'].update({'caseId':ID,'caseCode':S,'caseTitle':S,'clientName':S,'currency':S,'agreementVersion':VER});rec['required']+=['caseId','caseCode','caseTitle','currency','agreementVersion'];schemas['ReceivableView']=rec
+    rct=json.loads(json.dumps(SC['FeeReceiptView']));rct['properties'].update({'reversed':BOOL});schemas['ReceiptStatusView']=rct
+    pay=json.loads(json.dumps(SC['PaymentView']));pay['properties'].update({'reversed':BOOL});schemas['PaymentStatusView']=pay
+    schemas['CaseFinanceView']=obj({'caseId':ID,'agreement':ref('FeeAgreementView'),'installments':arr(ref('InstallmentStatusView')),'receipts':arr(ref('ReceiptStatusView')),
+      'totals':obj({'currency':S,'scheduled':MONEY,'received':MONEY,'balance':MONEY,'overdue':MONEY},['currency','scheduled','received','balance','overdue']),
+      'costs':arr(obj({'currency':S,'toApprove':MONEY,'toApproveCount':{'type':'integer','minimum':0},'toBill':MONEY,'inBilling':MONEY,'billed':MONEY},['currency','toApprove','toApproveCount','toBill','inBilling','billed'])),
+      'billing':arr(obj({'id':ID,'projectId':ID,'currency':S,'status':S,'version':VER,'total':MONEY,'lineCount':{'type':'integer','minimum':0},
+        'invoice':obj({'id':ID,'documentType':S,'externalReference':S,'issuedOn':DATE,'dueOn':DATE,'version':VER,'paid':MONEY,'balance':MONEY,'overdue':BOOL,'payments':arr(ref('PaymentStatusView'))},['id','version','paid','balance','overdue','payments'])},
+        ['id','projectId','currency','status','version','total','lineCount']))},['caseId','costs','billing'])
+    schemas['FinanceSummary']=obj({'today':DATE,'currencies':arr(obj({'currency':S,'receivable':MONEY,'overdue':MONEY,'collectedMonth':MONEY,'costsToBill':MONEY,'invoicedOutstanding':MONEY},['currency','receivable','overdue','collectedMonth','costsToBill','invoicedOutstanding'])),
+      'costsToApprove':{'type':'integer','minimum':0},'cases':arr(obj({'caseId':ID,'caseCode':S,'caseTitle':S,'clientName':S,'currency':S,'scheduled':MONEY,'received':MONEY,'balance':MONEY,'overdue':MONEY,'nextDueOn':DATE},['caseId','caseCode','caseTitle','currency','scheduled','received','balance','overdue']))},['today','currencies','costsToApprove','cases'])
+    staff_finance='Gerencia y superadmin ven la economía de todo su estudio; abogados y asistentes solo con acceso económico explícito al proyecto.'
+    endpoint('/cases/{id}/finance','get','getCaseFinance','Estado económico del expediente','R07 R08 R23',staff_finance+' Honorario, cuotas con lo pagado y saldo, recibos, gastos por estado y cobros de gastos con sus abonos.',out='CaseFinanceView')
+    endpoint('/finance/summary','get','getFinanceSummary','Resumen financiero del estudio','R07 R08 R23','Solo gerencia/superadmin. Por moneda: por cobrar, vencido, cobrado en el mes, gastos por cobrar y comprobantes con saldo; expedientes con saldo.',out='FinanceSummary')
+    op=endpoint('/finance/receivables','get','listReceivables','Cuotas por cobrar','R23','Solo gerencia/superadmin. Cuotas con saldo de todo el estudio; overdue=true solo vencidas.',out='ReceivableView',page=True)
+    op['parameters'].append({'name':'overdue','in':'query','schema':enum('true','false')})
+    endpoint('/finance/costs-to-approve','get','listCostsToApprove','Gastos por aprobar','R07','Solo gerencia/superadmin. Gastos registrados por el equipo que esperan aprobación.',out='CostView',page=True)
     endpoint('/portal/cases','get','listPortalCases','Portal de solo lectura','R09 R16','Solo cliente con vínculo y concesión individual; ninguna tarea interna, economía ni IA.',out='PortalCaseView',page=True)
     endpoint('/portal/cases/{id}','get','getPortalCase','Ficha reducida','R09 R16','Solo expediente habilitado para su cuenta.',out='PortalCaseView')
     endpoint('/portal/publications/{id}','get','getPortalPublication','Revisión publicada','R09','Solo audiencia actual, versión concreta publicada; nuevas versiones internas no se entregan.',out='PortalPublicationView')

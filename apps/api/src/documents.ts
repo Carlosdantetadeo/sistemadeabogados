@@ -20,7 +20,7 @@ export class Documents {
  async sourceVersion(sql:Sql,u:User,id:string,action='read',lock=false){const v=await one(sql,`SELECT * FROM document_versions WHERE id=$1 AND firm_id=$2${lock?' FOR UPDATE':''}`,[id,u.firm_id]);if(!v)throw missing();const {d,c}=await this.document(sql,u,v.document_id,action);return {v,d,c};}
  async handle(op:string,sql:Sql,u:User,id:string,b:Row,q:Row,range?:string):Promise<any>{
   if(op==='listDocuments'){
-    internal(u);await caseAccess(sql,u,id);const p=pagination(q,u,op+id);let finances=false;try{await economic(sql,u,await caseAccess(sql,u,id));finances=true;}catch{ /* do not expose financial document counts */ }
+    internal(u);await caseAccess(sql,u,id);const p=pagination(q,u,op+id);let finances=false;try{await economic(sql,u,await caseAccess(sql,u,id));finances=['manager','superadmin'].includes(u.role);}catch{ /* do not expose financial document counts */ }
     return p.page((await sql.query(`SELECT d.*,v.mime v_mime,v.size_bytes v_size,v.sequence v_sequence,v.created_at v_created_at,v.author_id v_author,v.review_status v_review FROM documents d LEFT JOIN document_versions v ON v.id=d.current_version_id AND v.firm_id=d.firm_id WHERE d.case_id=$1 AND d.firm_id=$2 AND d.status='available'${finances?'':" AND d.classification='operational'"} ORDER BY coalesce(v.created_at,'epoch') DESC,d.id LIMIT $3 OFFSET $4`,[id,u.firm_id,p.limit+1,p.offset])).rows.map(docView));
   }
   if(op==='listVersions'){internal(u);await this.document(sql,u,id);const p=pagination(q,u,op+id);return p.page((await sql.query('SELECT * FROM document_versions WHERE document_id=$1 AND firm_id=$2 ORDER BY sequence,id LIMIT $3 OFFSET $4',[id,u.firm_id,p.limit+1,p.offset])).rows.map(versionView));}

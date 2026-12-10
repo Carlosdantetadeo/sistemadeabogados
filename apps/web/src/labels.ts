@@ -47,3 +47,20 @@ export const fmtDateTime = (s?: string) => s ? new Intl.DateTimeFormat('es-PE', 
 export const fmtDay = (d?: string) => d ? new Intl.DateTimeFormat('es-PE', {weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC'}).format(new Date(d + 'T12:00:00Z')) : '—';
 export const addDays = (d: string, n: number) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 export const daysUntil = (d: string) => Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(today() + 'T12:00:00Z')) / 86400000);
+
+// ---------- Finanzas ----------
+export const installmentKind: Record<string, string> = {anticipo: 'Anticipo', cuota: 'Cuota', hito: 'Hito procesal', bono_exito: 'Bono de éxito', otro: 'Otro'};
+export const costCategory: Record<string, string> = {court_fees: 'Tasas y aranceles', expenses: 'Gastos (copias, movilidad, notaría…)', fees: 'Honorarios de terceros', other: 'Otro'};
+export const documentTypes = ['Factura', 'Boleta', 'Recibo por honorarios', 'Nota', 'Otro'];
+/** Importe en su moneda: S/ 1,234.50 · US$ 300.00 (sin mezclar monedas). */
+export const fmtMoney = (amount?: string | number, currency = 'PEN') => {
+  const n = Number(amount ?? 0);
+  return new Intl.NumberFormat('es-PE', {style: 'currency', currency, currencyDisplay: 'symbol', minimumFractionDigits: 2}).format(n).replace('USD', 'US$');
+};
+/** Convierte lo escrito por la persona («1,500», «1500.5») al formato exacto de la API («1500.50»). */
+export function toMoney(raw: string, allowZero = false): string | null {
+  const s = raw.trim().replace(/\s/g, '').replace(/^S\/\.?|^US\$|^\$/i, '').replace(/,/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const [i, d = ''] = s.split('.'), v = `${String(Number(i))}.${(d + '00').slice(0, 2)}`;
+  return !allowZero && Number(v) === 0 ? null : v;
+}
