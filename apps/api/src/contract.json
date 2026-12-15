@@ -3914,6 +3914,292 @@
         }
       }
     },
+    "/cases/{id}/judicial/extract": {
+      "post": {
+        "operationId": "extractJudicial",
+        "summary": "Leer ficha judicial",
+        "description": "Dirección: todos los expedientes de su estudio; equipo: asignación vigente y permiso de acción. Clasificación económica se valida aparte. Portal solo mediante proyección publicada. Requiere permiso de edición. Lee texto pegado del reporte del CEJ o el texto OCR de un documento del mismo expediente (permisos del OCR) con un único lector determinista, sin IA ni consultas externas; devuelve casillas normalizadas para revisar y no guarda nada.",
+        "x-requirements": [
+          "R03",
+          "R04",
+          "R13"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado autorizado. Revalidar perfil, asignación/publicación y clasificación antes de entregar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JudicialDraftView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente o fuera del ámbito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de versión o estado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tamaño excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio incumplida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacidad deshabilitada o servicio no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JudicialExtractInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{id}/judicial/import": {
+      "post": {
+        "operationId": "importJudicial",
+        "summary": "Importar ficha judicial revisada",
+        "description": "Dirección: todos los expedientes de su estudio; equipo: asignación vigente y permiso de acción. Clasificación económica se valida aparte. Portal solo mediante proyección publicada. Requiere edición y, si hay movimientos, permiso de actuación. El servidor vuelve a normalizar lo confirmado; rechaza un número de expediente distinto; registra movimientos nuevos como actuaciones sin duplicar los ya importados; deja auditoría.",
+        "x-requirements": [
+          "R03",
+          "R04",
+          "R13"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado autorizado. Revalidar perfil, asignación/publicación y clasificación antes de entregar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JudicialImportView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acción no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente o fuera del ámbito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de versión o estado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Tamaño excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regla de negocio incumplida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Capacidad deshabilitada o servicio no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JudicialImportInput"
+              }
+            }
+          }
+        }
+      }
+    },
     "/cases/{id}/transitions": {
       "post": {
         "operationId": "transitionCase",
@@ -17734,6 +18020,15 @@
           "version": {
             "type": "integer",
             "minimum": 1
+          },
+          "judicialNumber": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "judicial": {
+            "$ref": "#/components/schemas/JudicialRecordView"
           }
         },
         "required": [
@@ -20633,6 +20928,370 @@
         "required": [
           "reason",
           "version"
+        ]
+      },
+      "JudicialFields": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "numero": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "organo": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "distrito": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "juez": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "especialista": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "fechaInicio": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "proceso": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "observacion": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "especialidad": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "materia": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "estado": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "etapa": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "fechaConclusion": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "ubicacion": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "motivoConclusion": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "sumilla": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "JudicialParty": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rol": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "tipoPersona": {
+            "type": "string",
+            "enum": [
+              "NATURAL",
+              "JURIDICA"
+            ]
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "rol",
+          "nombre"
+        ]
+      },
+      "JudicialActionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "hora": {
+            "type": "string",
+            "pattern": "^\\d{2}:\\d{2}$"
+          },
+          "resolucion": {
+            "type": "string"
+          },
+          "tipoNotificacion": {
+            "type": "string"
+          },
+          "acto": {
+            "type": "string"
+          },
+          "fojas": {
+            "type": "string"
+          },
+          "proveido": {
+            "type": "string",
+            "format": "date"
+          },
+          "sumilla": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "fecha"
+        ]
+      },
+      "JudicialActionView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "hora": {
+            "type": "string",
+            "pattern": "^\\d{2}:\\d{2}$"
+          },
+          "resolucion": {
+            "type": "string"
+          },
+          "tipoNotificacion": {
+            "type": "string"
+          },
+          "acto": {
+            "type": "string"
+          },
+          "fojas": {
+            "type": "string"
+          },
+          "proveido": {
+            "type": "string",
+            "format": "date"
+          },
+          "sumilla": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "exists": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "fecha",
+          "exists"
+        ]
+      },
+      "JudicialRecordView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/JudicialFields"
+          },
+          "parties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JudicialParty"
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "text",
+              "ocr"
+            ]
+          },
+          "importedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "fields",
+          "parties"
+        ]
+      },
+      "JudicialExtractInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "text",
+              "ocr"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200000
+          },
+          "ocrJobId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "JudicialDraftView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "text",
+              "ocr"
+            ]
+          },
+          "currentNumber": {
+            "type": "string"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/JudicialFields"
+          },
+          "parties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JudicialParty"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JudicialActionView"
+            }
+          },
+          "recognized": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "fields",
+          "parties",
+          "actions",
+          "recognized",
+          "warnings"
+        ]
+      },
+      "JudicialImportInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "text",
+              "ocr"
+            ]
+          },
+          "fields": {
+            "$ref": "#/components/schemas/JudicialFields"
+          },
+          "parties": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/JudicialParty"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "$ref": "#/components/schemas/JudicialActionInput"
+            }
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "source",
+          "fields",
+          "parties",
+          "actions",
+          "version"
+        ]
+      },
+      "JudicialImportView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/CaseView"
+          },
+          "createdActivities": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skippedActivities": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "case",
+          "createdActivities",
+          "skippedActivities",
+          "warnings"
         ]
       },
       "ActivityPublicationInput": {

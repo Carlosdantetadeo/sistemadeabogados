@@ -121,3 +121,11 @@ td .row-actions:has(a){justify-content:space-between}
 .list-item>.case-item-quick{align-self:center}
 .panel-head-actions .button{white-space:nowrap;display:inline-flex;align-items:center}
 .side-panel .panel-content{margin-top:14px}
+
+/* Importar desde CEJ */
+.span-all{grid-column:1/-1}
+.judicial-parties{margin-top:14px;display:grid;gap:6px}.judicial-parties small{color:var(--muted)}
+.judicial-actions{display:grid;gap:2px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.judicial-actions .check{display:flex;gap:10px;align-items:flex-start;margin:6px 0}.judicial-actions .check small{display:block;color:var(--muted)}
+ol.steps{margin:0 0 12px;padding-left:20px;display:grid;gap:4px}
+dialog h3{margin:18px 0 6px;font-size:15px}

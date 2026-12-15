@@ -1,0 +1,31 @@
+Reporte de Expediente
+Expediente N°:	00123-2024-0-1801-JR-CI-01
+Órgano Jurisdiccional:	1° JUZGADO CIVIL - Sede Alzamora Valdez
+Distrito Judicial:	LIMA	Juez:	PEREZ GARCIA, ANA MARIA
+Especialista Legal:	ROJAS DIAZ, LUIS	Fecha de Inicio:	15/03/2024
+Proceso:	ABREVIADO	Observación:	-
+Especialidad:	CIVIL	Materia(s):	OBLIGACION DE DAR SUMA DE DINERO
+Estado:	EN TRAMITE	Etapa Procesal:	EJECUCION
+Fecha Conclusión:		Ubicación:	ARCHIVO MODULAR
+Motivo Conclusión:	
+Sumilla:	DEMANDA DE OBLIGACIÓN DE DAR SUMA DE DINERO
+Partes Procesales
+Parte	Tipo de Persona	Apellido Paterno / Razón Social	Apellido Materno	Nombres
+DEMANDANTE	NATURAL	QUISPE	MAMANI	JUAN CARLOS
+DEMANDADO	JURIDICA	INVERSIONES ANDINAS S.A.C.
+Seguimiento del Expediente
+1
+Fecha de Resolución:	05/06/2024
+Resolución:	CINCO	Tipo de Notificación:	CEDULA ELECTRONICA
+Acto:	DECRETO	Fojas:	1
+Proveido:	05/06/2024
+Sumilla:	TÉNGASE PRESENTE LO EXPUESTO
+Descripción de Usuario:	SE PROVEE ESCRITO DEL DEMANDANTE
+Descargar
+2
+Fecha de Ingreso:	03/06/2024 11:34
+Resolución:		Tipo de Notificación:	
+Acto:	ESCRITO	Fojas:	3
+Proveido:	
+Sumilla:	SOLICITA EMBARGO
+Descripción de Usuario:	

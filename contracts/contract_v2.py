@@ -115,6 +115,19 @@ SC['MailboxView']['properties'].update({'holderId':ID,'supervisorId':ID,'lastChe
 for name in ['Client','Project','Activity','Cost','Deadline']:
     SC[name+'Update']=obj({**SC[name+'Input']['properties'],'reason':S,'version':VER},['reason','version'])
 SC['CaseUpdate']=obj({'title':S,'authority':S,'matter':S,'stage':S,'nextAction':S,'reason':S,'version':VER},['reason','version'])
+# Ficha judicial uniforme: mismas casillas venga del reporte del CEJ pegado o del texto OCR de un documento.
+JUD_FIELDS=['numero','organo','distrito','juez','especialista','fechaInicio','proceso','observacion','especialidad','materia','estado','etapa','fechaConclusion','ubicacion','motivoConclusion','sumilla']
+SC['JudicialFields']=obj({k:{'type':'string','maxLength':2000} for k in JUD_FIELDS})
+SC['JudicialParty']=obj({'rol':{'type':'string','maxLength':60},'tipoPersona':enum('NATURAL','JURIDICA'),'nombre':{'type':'string','maxLength':300}},['rol','nombre'])
+_ACTION={'key':S,'fecha':DATE,'hora':{'type':'string','pattern':r'^\d{2}:\d{2}$'},'resolucion':S,'tipoNotificacion':S,'acto':S,'fojas':S,'proveido':DATE,'sumilla':{'type':'string','maxLength':2000},'descripcion':{'type':'string','maxLength':2000}}
+SC['JudicialActionInput']=obj(_ACTION,['fecha'])
+SC['JudicialActionView']=obj({**_ACTION,'exists':BOOL},['key','fecha','exists'])
+SC['JudicialRecordView']=obj({'fields':ref('JudicialFields'),'parties':arr(ref('JudicialParty')),'source':enum('text','ocr'),'importedAt':TIME},['fields','parties'])
+SC['JudicialExtractInput']=obj({'source':enum('text','ocr'),'text':{'type':'string','maxLength':200000},'ocrJobId':ID},['source'])
+SC['JudicialDraftView']=obj({'source':enum('text','ocr'),'currentNumber':S,'fields':ref('JudicialFields'),'parties':arr(ref('JudicialParty')),'actions':arr(ref('JudicialActionView')),'recognized':{'type':'integer','minimum':0},'warnings':arr(S)},['source','fields','parties','actions','recognized','warnings'])
+SC['JudicialImportInput']=obj({'source':enum('text','ocr'),'fields':ref('JudicialFields'),'parties':{'type':'array','maxItems':50,'items':ref('JudicialParty')},'actions':{'type':'array','maxItems':300,'items':ref('JudicialActionInput')},'reason':S,'version':VER},['source','fields','parties','actions','version'])
+SC['JudicialImportView']=obj({'case':ref('CaseView'),'createdActivities':{'type':'integer','minimum':0},'skippedActivities':{'type':'integer','minimum':0},'warnings':arr(S)},['case','createdActivities','skippedActivities','warnings'])
+SC['CaseView']['properties'].update({'judicialNumber':S,'authority':S,'judicial':ref('JudicialRecordView')})
 SC['ProjectUpdate']['properties']['status']=enum('draft','active','suspended','closed')
 # Estudio pequeño: el motivo del cambio de un caso es opcional (queda en auditoría si se indica).
 SC['ProjectUpdate']['required']=['version']
@@ -194,6 +207,8 @@ def build():
     endpoint('/cases','post','createCase','Crear expediente y asignaciones','R03 R16 R17',global_policy+' Requiere creación y responsable (abogado, gerente o superadmin); seguimiento y suplente opcionales y, si se indican, distintos. Transacción con accesos iniciales; duplicados número/órgano revisados.',body='CaseInput',out='CaseView')
     endpoint('/cases/{id}','get','getCase','Ficha operativa','R03 R16',global_policy+' Clientes usan /portal/cases, nunca esta proyección interna.',out='CaseView')
     endpoint('/cases/{id}','patch','updateCase','Editar ficha','R03',global_policy+' Requiere permiso de edición; no cambiar estado por esta ruta.',body='CaseUpdate',out='CaseView')
+    endpoint('/cases/{id}/judicial/extract','post','extractJudicial','Leer ficha judicial','R03 R04',global_policy+' Requiere permiso de edición. Lee texto pegado del reporte del CEJ o el texto OCR de un documento del mismo expediente (permisos del OCR) con un único lector determinista, sin IA ni consultas externas; devuelve casillas normalizadas para revisar y no guarda nada.',body='JudicialExtractInput',out='JudicialDraftView')
+    endpoint('/cases/{id}/judicial/import','post','importJudicial','Importar ficha judicial revisada','R03 R04',global_policy+' Requiere edición y, si hay movimientos, permiso de actuación. El servidor vuelve a normalizar lo confirmado; rechaza un número de expediente distinto; registra movimientos nuevos como actuaciones sin duplicar los ya importados; deja auditoría.',body='JudicialImportInput',out='JudicialImportView')
     endpoint('/cases/{id}/transitions','post','transitionCase','Cambiar estado','R03',global_policy+' Cierre resuelve pendientes, reapertura solo dirección con motivo y cobertura.',body='CaseTransition',out='CaseView',idem=True)
     endpoint('/cases/{id}/grants','get','listGrants','Permisos vigentes','R16',manage,out='GrantView',page=True)
     endpoint('/cases/{id}/grants','post','createGrant','Otorgar acceso individual','R16',manage+' Acciones compatibles con perfil; portal exige vínculo al cliente.',body='GrantInput',out='GrantView',idem=True)

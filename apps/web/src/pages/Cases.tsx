@@ -12,6 +12,7 @@ import {ActivitiesTab, DeadlinesTab, HearingsTab, HistoryTab, TasksTab} from './
 import {DocumentsTab} from './Documents';
 import {FinanceTab} from './Finance';
 import {QuickButton} from '../QuickView';
+import {JudicialCard} from './Judicial';
 
 const PER_PAGE = 25;
 const nextStatus: Record<CaseStatus, CaseStatus[]> = {draft: ['open'], open: ['in_progress', 'suspended', 'closed'], in_progress: ['suspended', 'closed'], suspended: ['in_progress', 'closed'], closed: ['in_progress']};
@@ -111,7 +112,10 @@ export function CaseDetailPage() {
           <div><small>Seguimiento</small>{staffName(c.followupId)}</div>
           <div><small>Suplente</small>{staffName(c.backupId)}</div>
           <div><small>Código</small>{c.code}</div>
+          {c.judicialNumber && <div><small>N.° de expediente judicial</small>{c.judicialNumber}</div>}
+          {c.authority && <div><small>Órgano jurisdiccional</small>{c.authority}</div>}
         </div></Card>
+        {c.type === 'judicial' && <JudicialCard c={c} onSaved={data.reload} />}
       </>}
       {tab === 'actuaciones' && <ActivitiesTab caseId={c.id} />}
       {tab === 'documentos' && <DocumentsTab caseId={c.id} />}

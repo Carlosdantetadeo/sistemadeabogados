@@ -22,7 +22,15 @@ export type CaseStatus = 'draft' | 'open' | 'in_progress' | 'suspended' | 'close
 export interface CaseView {
   id: string; projectId: string; code: string; title: string; type?: string; stage?: string; status: CaseStatus;
   responsibleId?: string; followupId?: string; backupId?: string; nextAction?: string; version: number;
+  judicialNumber?: string; authority?: string; judicial?: JudicialRecord;
 }
+export type JudicialFieldKey = 'numero' | 'organo' | 'distrito' | 'juez' | 'especialista' | 'fechaInicio' | 'proceso' | 'observacion' | 'especialidad' | 'materia' | 'estado' | 'etapa' | 'fechaConclusion' | 'ubicacion' | 'motivoConclusion' | 'sumilla';
+export type JudicialFields = Partial<Record<JudicialFieldKey, string>>;
+export interface JudicialParty { rol: string; tipoPersona?: 'NATURAL' | 'JURIDICA'; nombre: string }
+export interface JudicialAction { key: string; fecha: string; hora?: string; resolucion?: string; tipoNotificacion?: string; acto?: string; fojas?: string; proveido?: string; sumilla?: string; descripcion?: string; exists: boolean }
+export interface JudicialRecord { fields: JudicialFields; parties: JudicialParty[]; source?: 'text' | 'ocr'; importedAt?: string }
+export interface JudicialDraft { source: 'text' | 'ocr'; currentNumber?: string; fields: JudicialFields; parties: JudicialParty[]; actions: JudicialAction[]; recognized: number; warnings: string[] }
+export interface JudicialImportResult { case: CaseView; createdActivities: number; skippedActivities: number; warnings: string[] }
 
 export type Action = 'read' | 'download' | 'edit' | 'activity' | 'upload' | 'tasks' | 'propose_deadline' | 'verify_deadline' | 'publish' | 'audit' | 'manage_access' | 'economic' | 'delete_document' | 'create';
 export interface GrantView { id: string; userId: string; caseId: string; effectiveActions: Action[]; validFrom: string; validUntil?: string; version: number }
