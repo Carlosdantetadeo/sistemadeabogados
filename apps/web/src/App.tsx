@@ -8,6 +8,7 @@ import {ClientDetailPage, ClientsPage} from './pages/Clients';
 import {AgendaPage, MailboxesPage} from './pages/Agenda';
 import {CollectionsPage, FinanceSummaryPage} from './pages/Finance';
 import {Login} from './pages/Login';
+import {ClaudePage} from './pages/Claude';
 import {ProjectDetailPage, ProjectsPage} from './pages/Projects';
 import {Loading, Page} from './ui';
 
@@ -31,6 +32,7 @@ export function App() {
         <Route path="finanzas" element={<FinanceSummaryPage />} />
         <Route path="cobranza" element={<CollectionsPage />} />
         <Route path="personal" element={<StaffAdminPage />} />
+        <Route path="conectar-claude" element={<ClaudePage />} />
       </>}
       <Route path="*" element={<Page title="Página no encontrada" description="La dirección no existe o no está disponible para tu perfil."><></></Page>} />
     </Route>

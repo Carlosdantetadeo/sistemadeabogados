@@ -58,6 +58,7 @@ export function Login() {
       </form>}
       {step.kind === 'password' && <form onSubmit={submitPassword}>
         <h1>Entrar al estudio</h1>
+        {window.location.pathname === '/conectar-claude' && <p className="login-claude">Claude te trajo aquí: entra con tu cuenta de LeixDei para conectarlo. Después solo pulsas «Permitir solo lectura».</p>}
         <label>Correo<input ref={focusRef} name="email" type="email" required autoComplete="username" /></label>
         <label>Contraseña<input name="password" type="password" required autoComplete="current-password" /></label>
         <p className="form-error" role="alert">{error}</p>

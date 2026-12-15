@@ -129,3 +129,18 @@ td .row-actions:has(a){justify-content:space-between}
 .judicial-actions .check{display:flex;gap:10px;align-items:flex-start;margin:6px 0}.judicial-actions .check small{display:block;color:var(--muted)}
 ol.steps{margin:0 0 12px;padding-left:20px;display:grid;gap:4px}
 dialog h3{margin:18px 0 6px;font-size:15px}
+
+/* Conectar Claude */
+.consent-list{margin:8px 0 14px;padding-left:20px;display:grid;gap:4px}
+code.mcp-url{background:#eef2ee;border-radius:6px;padding:2px 6px;word-break:break-all;font-size:13px}
+.error-text{color:#a33}
+ol.connect-steps{list-style:none;margin:4px 0 18px;padding:0;display:grid;gap:18px}
+ol.connect-steps>li{display:flex;gap:14px;align-items:flex-start}
+ol.connect-steps>li>div{flex:1;min-width:0;display:grid;gap:8px}
+ol.connect-steps small{font-size:13px;color:#526958;line-height:1.6}
+.step-num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--green);color:white;display:grid;place-items:center;font-weight:700}
+.copy-row{display:flex;gap:8px;flex-wrap:wrap}.copy-row input{flex:1 1 260px;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#f6f8f5}
+a.open-claude{justify-self:start;text-decoration:none;display:inline-flex;align-items:center}
+.try-it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px;font-size:13px}.try-it b{flex-basis:100%}
+.try-it span{background:#f4ede2;color:#6d4f2a;border-radius:16px;padding:6px 12px}
+.login-claude{background:#f4ede2;color:#6d4f2a;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}

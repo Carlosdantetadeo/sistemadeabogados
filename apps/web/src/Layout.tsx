@@ -16,7 +16,7 @@ export function Layout() {
   const internal = me.user.role !== 'client';
   // Solo se muestran las secciones que ya trabajan con datos reales del estudio.
   const groups: Group[] = internal
-    ? [{label: 'Trabajo diario', items: [{to: '/agenda', label: 'Agenda'}, {to: '/casillas', label: 'Casillas electrónicas'}]},
+    ? [{label: 'Trabajo diario', items: [{to: '/agenda', label: 'Agenda'}, {to: '/casillas', label: 'Casillas electrónicas'}, {to: '/conectar-claude', label: 'Conectar Claude'}]},
        {label: 'Cartera', items: [{to: '/clientes', label: 'Clientes'}, {to: '/casos', label: 'Casos'}, {to: '/expedientes', label: 'Expedientes'}]},
        ...(me.user.role === 'manager' || me.user.role === 'superadmin' ? [{label: 'Finanzas', items: [{to: '/finanzas', label: 'Resumen'}, {to: '/cobranza', label: 'Cobranza'}]}] : []),
        ...(me.user.role === 'superadmin' ? [{label: 'Administración', items: [{to: '/personal', label: 'Personal'}]}] : [])]
