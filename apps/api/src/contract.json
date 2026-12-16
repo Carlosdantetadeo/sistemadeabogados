@@ -18554,7 +18554,7 @@
           "sizeBytes": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 104857600
+            "maximum": 52428800
           },
           "classification": {
             "type": "string",

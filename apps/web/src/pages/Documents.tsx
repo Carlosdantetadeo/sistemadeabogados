@@ -8,7 +8,7 @@ import {PublicationsCard, PublishDialog} from './Portal';
 
 const MB = 1024 * 1024;
 const formats: Record<string, {mime: string; max: number; label: string}> = {
-  pdf: {mime: 'application/pdf', max: 100, label: 'PDF'},
+  pdf: {mime: 'application/pdf', max: 50, label: 'PDF'},
   jpg: {mime: 'image/jpeg', max: 25, label: 'Imagen'}, jpeg: {mime: 'image/jpeg', max: 25, label: 'Imagen'}, png: {mime: 'image/png', max: 25, label: 'Imagen'},
   docx: {mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', max: 25, label: 'Word'},
 };
@@ -63,7 +63,7 @@ export function DocumentsTab({caseId}: { caseId: string }) {
           {d.sequence && d.sequence > 1 && <Button secondary label={'Versiones de ' + d.title} onClick={() => setVersionsOf(d)}>Versiones</Button>}
         </div>
       </div>) : <Empty title="Sin documentos">Sube escritos, resoluciones, anexos o fotos. Se guardan en un almacenamiento privado y se revisa que no traigan contenido peligroso.</Empty>}</Async>
-      <Note>Formatos: PDF (hasta 100 MB), JPG o PNG y Word .docx (hasta 25 MB). Los PDF con JavaScript, acciones automáticas o archivos incrustados y los Word con macros se rechazan.</Note>
+      <Note>Formatos: PDF (hasta 50 MB; escanea en blanco y negro o grises a 200–300 dpi y entra un expediente completo), JPG o PNG y Word .docx (hasta 25 MB). Los PDF con JavaScript, acciones automáticas o archivos incrustados y los Word con macros se rechazan.</Note>
     </Card>
 
     <FormDialog title={existing ? 'Nueva versión de ' + existing.title : 'Subir documento'} open={uploadFor !== null} onClose={() => { setUploadFor(null); setProgress(''); }} submitLabel="Subir y revisar" onSubmit={async f => {
