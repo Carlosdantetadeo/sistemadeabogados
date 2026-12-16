@@ -15844,7 +15844,7 @@
       "post": {
         "operationId": "createOCRJob",
         "summary": "Extraer texto de versión validada",
-        "description": "Solo usuario interno con lectura y carga vigentes sobre la versión fuente; clasificación económica exige permiso económico. Cliente sin OCR interno. Revalidar antes de procesar, indexar y entregar. D09 pendiente: sin motor autorizado responder 503 y no enviar archivos. Nunca crea campos jurídicos, plazos ni publicaciones. Trabajo idempotente, texto por página; extraer texto embebido si existe. Original y hash inmutables.",
+        "description": "Solo usuario interno con lectura y carga vigentes sobre la versión fuente; clasificación económica exige permiso económico. Cliente sin OCR interno. Revalidar antes de procesar, indexar y entregar. D09 aprobada (2026-12-16): Azure AI Document Intelligence (prebuilt-read), solo a pedido de la persona y una lectura por versión; sin motor configurado responder 503 y no enviar archivos. El estado se avanza al consultarlo. Nunca crea campos jurídicos, plazos ni publicaciones. Trabajo idempotente, texto por página; extraer texto embebido si existe. Original y hash inmutables.",
         "x-requirements": [
           "R05",
           "R13",
@@ -15997,7 +15997,7 @@
       "get": {
         "operationId": "getOCRJob",
         "summary": "Estado y texto autorizado",
-        "description": "Solo usuario interno con lectura y carga vigentes sobre la versión fuente; clasificación económica exige permiso económico. Cliente sin OCR interno. Revalidar antes de procesar, indexar y entregar. D09 pendiente: sin motor autorizado responder 503 y no enviar archivos. Nunca crea campos jurídicos, plazos ni publicaciones. Confianza solo si el motor la proporciona; no inventar texto ilegible. Páginas en lotes de diez; revisar puede guardar un subconjunto de páginas.",
+        "description": "Solo usuario interno con lectura y carga vigentes sobre la versión fuente; clasificación económica exige permiso económico. Cliente sin OCR interno. Revalidar antes de procesar, indexar y entregar. D09 aprobada (2026-12-16): Azure AI Document Intelligence (prebuilt-read), solo a pedido de la persona y una lectura por versión; sin motor configurado responder 503 y no enviar archivos. El estado se avanza al consultarlo. Nunca crea campos jurídicos, plazos ni publicaciones. Confianza solo si el motor la proporciona; no inventar texto ilegible. Páginas en lotes de diez; revisar puede guardar un subconjunto de páginas.",
         "x-requirements": [
           "R05",
           "R13",
@@ -16131,7 +16131,7 @@
       "post": {
         "operationId": "reviewOCRJob",
         "summary": "Guardar revisión del texto",
-        "description": "Solo usuario interno con lectura y carga vigentes sobre la versión fuente; clasificación económica exige permiso económico. Cliente sin OCR interno. Revalidar antes de procesar, indexar y entregar. D09 pendiente: sin motor autorizado responder 503 y no enviar archivos. Nunca crea campos jurídicos, plazos ni publicaciones. Comprobar versión y revisión; conservar texto original y todas las correcciones. El texto queda interno.",
+        "description": "Solo usuario interno con lectura y carga vigentes sobre la versión fuente; clasificación económica exige permiso económico. Cliente sin OCR interno. Revalidar antes de procesar, indexar y entregar. D09 aprobada (2026-12-16): Azure AI Document Intelligence (prebuilt-read), solo a pedido de la persona y una lectura por versión; sin motor configurado responder 503 y no enviar archivos. El estado se avanza al consultarlo. Nunca crea campos jurídicos, plazos ni publicaciones. Comprobar versión y revisión; conservar texto original y todas las correcciones. El texto queda interno.",
         "x-requirements": [
           "R05",
           "R13",
@@ -18684,6 +18684,20 @@
           "version": {
             "type": "integer",
             "minimum": 1
+          },
+          "ocrJobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ocrStatus": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "needs_review",
+              "reviewed",
+              "failed"
+            ]
           },
           "filename": {
             "type": "string"

@@ -7,8 +7,9 @@ import {Storage,rangeFor} from './storage.js';
 import {enqueue} from './jobs.js';
 import {createHash} from 'node:crypto';
 import {inspectFile} from './filecheck.js';
+import {AZURE_ENGINE,AZURE_ENGINE_VERSION,azureConfigured,azurePoll,azureSubmit} from './azure-ocr.js';
 const docView=(d:Row)=>({id:d.id,caseId:d.case_id,title:d.title,classification:d.classification,status:d.status,currentVersionId:d.current_version_id||undefined,version:d.version,
-  ...(d.v_mime?{mime:d.v_mime,sizeBytes:Number(d.v_size),sequence:d.v_sequence,updatedAt:d.v_created_at,authorId:d.v_author,reviewStatus:d.v_review}:{})});
+  ...(d.v_mime?{mime:d.v_mime,sizeBytes:Number(d.v_size),sequence:d.v_sequence,updatedAt:d.v_created_at,authorId:d.v_author,reviewStatus:d.v_review}:{}),...(d.ocr_id?{ocrJobId:d.ocr_id,ocrStatus:d.ocr_status}:{})});
 const versionView=(v:Row)=>({id:v.id,documentId:v.document_id,sequence:v.sequence,authorId:v.author_id,createdAt:v.created_at,sha256:v.sha256,mime:v.mime,sizeBytes:Number(v.size_bytes),reviewStatus:v.review_status});
 const uploadView=(r:Row)=>({id:r.id,caseId:r.case_id,status:r.status,sha256:r.sha256||undefined,previewAvailable:!!r.preview_key,reason:r.error_code||undefined,version:r.version});
 const publicationView=(r:Row,audience:string[])=>({id:r.id,revisionId:r.activity_revision_id||undefined,documentVersionId:r.document_version_id||undefined,audienceUserIds:audience,publishedAt:r.published_at,revokedAt:r.revoked_at||undefined,version:r.version});
@@ -18,10 +19,35 @@ export class Documents {
   const d=await one(sql,`SELECT * FROM documents WHERE id=$1 AND firm_id=$2${lock?' FOR UPDATE':''}`,[id,u.firm_id]);if(!d)throw missing();const c=await caseAccess(sql,u,d.case_id,action);if(d.classification==='financial'){if(!['manager','superadmin'].includes(u.role))throw missing();await economic(sql,u,c);}if(!includeRemoved&&d.status!=='available')throw missing();return {d,c};
  }
  async sourceVersion(sql:Sql,u:User,id:string,action='read',lock=false){const v=await one(sql,`SELECT * FROM document_versions WHERE id=$1 AND firm_id=$2${lock?' FOR UPDATE':''}`,[id,u.firm_id]);if(!v)throw missing();const {d,c}=await this.document(sql,u,v.document_id,action);return {v,d,c};}
+ /** Azure: una lectura por versión (no se cobra dos veces); el enlace temporal vence en 15 minutos. */
+ private async startAzureOCR(sql:Sql,u:User,input:{v:Row;d:Row}){
+  const existing=await one(sql,"SELECT * FROM ocr_jobs WHERE source_version_id=$1 AND firm_id=$2 AND status<>'failed' ORDER BY revision DESC,id LIMIT 1",[input.v.id,u.firm_id]);if(existing)return existing;
+  const url=this.storage.signedReadUrl?await this.storage.signedReadUrl(input.v.object_key,900):undefined;
+  const operation=await azureSubmit(url?{url}:{bytes:await this.storage.read(input.v.object_key)});
+  const oid=randomUUID();
+  await sql.query("INSERT INTO ocr_jobs(id,firm_id,source_version_id,requested_by,status,engine,engine_version) VALUES($1,$2,$3,$4,'processing',$5,$6)",[oid,u.firm_id,input.v.id,u.id,AZURE_ENGINE,AZURE_ENGINE_VERSION]);
+  // La operación externa se guarda como trabajo «external»: el trabajador no lo toma; lo avanza cada consulta del estado.
+  await sql.query("INSERT INTO jobs(id,firm_id,requested_by,case_id,kind,resource_id,status,data) VALUES($1,$2,$3,$4,'ocr_azure',$5,'external',$6)",[randomUUID(),u.firm_id,u.id,input.d.case_id,oid,JSON.stringify({operation,engine:AZURE_ENGINE})]);
+  await audit(sql,u,oid,'createOCRJob',input.d.case_id);
+  return one(sql,'SELECT * FROM ocr_jobs WHERE id=$1',[oid]);
+ }
+ private async advanceAzureOCR(sql:Sql,u:User,job:Row,caseId:string){
+  const o=await one(sql,'SELECT * FROM ocr_jobs WHERE id=$1 AND firm_id=$2 FOR UPDATE',[job.id,u.firm_id]);if(!o||o.status!=='processing')return o||job;
+  const ext=await one(sql,"SELECT * FROM jobs WHERE kind='ocr_azure' AND resource_id=$1 AND firm_id=$2 ORDER BY created_at DESC LIMIT 1",[o.id,u.firm_id]);
+  const fail=async(code:string)=>{await sql.query("UPDATE ocr_jobs SET status='failed',error_code=$1,revision=revision+1 WHERE id=$2 AND firm_id=$3",[code,o.id,u.firm_id]);if(ext)await sql.query("UPDATE jobs SET status='failed',error_code=$1 WHERE id=$2",[code,ext.id]);await audit(sql,u,o.id,'failOCRJob',caseId,code);return one(sql,'SELECT * FROM ocr_jobs WHERE id=$1',[o.id]);};
+  if(!ext?.data?.operation)return fail('OCR_OPERATION_MISSING');
+  let r;try{r=await azurePoll(ext.data.operation);}catch(e:any){if(e?.code==='OCR_RESULT_EMPTY'||e?.code==='OCR_TOO_MANY_PAGES'||e?.code==='OCR_RESULT_INVALID')return fail(e.code);throw e;}
+  if(r.status==='running')return Date.now()-new Date(ext.created_at).getTime()>2*3600*1000?fail('OCR_TIMEOUT'):o;
+  if(r.status==='failed')return fail(r.code);
+  for(const p of r.pages)await sql.query('INSERT INTO ocr_pages(id,firm_id,job_id,page,raw_text,confidence) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(job_id,page) DO NOTHING',[randomUUID(),u.firm_id,o.id,p.page,p.text,p.confidence??null]);
+  await sql.query("UPDATE ocr_jobs SET status='needs_review',revision=revision+1 WHERE id=$1 AND firm_id=$2",[o.id,u.firm_id]);await sql.query("UPDATE jobs SET status='completed' WHERE id=$1",[ext.id]);
+  await audit(sql,u,o.id,'completeOCRJob',caseId,`${r.pages.length} páginas`);
+  return one(sql,'SELECT * FROM ocr_jobs WHERE id=$1',[o.id]);
+ }
  async handle(op:string,sql:Sql,u:User,id:string,b:Row,q:Row,range?:string):Promise<any>{
   if(op==='listDocuments'){
     internal(u);await caseAccess(sql,u,id);const p=pagination(q,u,op+id);let finances=false;try{await economic(sql,u,await caseAccess(sql,u,id));finances=['manager','superadmin'].includes(u.role);}catch{ /* do not expose financial document counts */ }
-    return p.page((await sql.query(`SELECT d.*,v.mime v_mime,v.size_bytes v_size,v.sequence v_sequence,v.created_at v_created_at,v.author_id v_author,v.review_status v_review FROM documents d LEFT JOIN document_versions v ON v.id=d.current_version_id AND v.firm_id=d.firm_id WHERE d.case_id=$1 AND d.firm_id=$2 AND d.status='available'${finances?'':" AND d.classification='operational'"} ORDER BY coalesce(v.created_at,'epoch') DESC,d.id LIMIT $3 OFFSET $4`,[id,u.firm_id,p.limit+1,p.offset])).rows.map(docView));
+    return p.page((await sql.query(`SELECT d.*,v.mime v_mime,v.size_bytes v_size,v.sequence v_sequence,v.created_at v_created_at,v.author_id v_author,v.review_status v_review,o.id ocr_id,o.status ocr_status FROM documents d LEFT JOIN document_versions v ON v.id=d.current_version_id AND v.firm_id=d.firm_id LEFT JOIN LATERAL (SELECT id,status FROM ocr_jobs WHERE source_version_id=d.current_version_id AND firm_id=d.firm_id ORDER BY (status='failed'),revision DESC,id LIMIT 1) o ON true WHERE d.case_id=$1 AND d.firm_id=$2 AND d.status='available'${finances?'':" AND d.classification='operational'"} ORDER BY coalesce(v.created_at,'epoch') DESC,d.id LIMIT $3 OFFSET $4`,[id,u.firm_id,p.limit+1,p.offset])).rows.map(docView));
   }
   if(op==='listVersions'){internal(u);await this.document(sql,u,id);const p=pagination(q,u,op+id);return p.page((await sql.query('SELECT * FROM document_versions WHERE document_id=$1 AND firm_id=$2 ORDER BY sequence,id LIMIT $3 OFFSET $4',[id,u.firm_id,p.limit+1,p.offset])).rows.map(versionView));}
   if(op==='createUpload'||op==='uploadVersion'){
@@ -72,9 +98,10 @@ export class Documents {
   }
   if(['createOCRJob','getOCRJob','reviewOCRJob'].includes(op)){
     internal(u);let job:Row,source:string;
-    if(op==='createOCRJob'){source=id;const input=await this.sourceVersion(sql,u,source,'upload');requireThat(['application/pdf','image/jpeg','image/png'].includes(input.v.mime),422,'OCR_FORMAT_UNSUPPORTED','OCR solo admite PDF e imágenes.');if(!process.env.OCR_PROCESSOR_URL)throw unavailable('Motor OCR');const oid=randomUUID();await sql.query('INSERT INTO ocr_jobs(id,firm_id,source_version_id,requested_by) VALUES($1,$2,$3,$4)',[oid,u.firm_id,id,u.id]);const {d}=await this.sourceVersion(sql,u,id,'upload');await enqueue(sql,u,'ocr',oid,d.case_id,{language:b.language});await audit(sql,u,oid,op,d.case_id);job=await one(sql,'SELECT * FROM ocr_jobs WHERE id=$1',[oid]);}
+    if(op==='createOCRJob'){source=id;const input=await this.sourceVersion(sql,u,source,'upload');requireThat(['application/pdf','image/jpeg','image/png'].includes(input.v.mime),422,'OCR_FORMAT_UNSUPPORTED','OCR solo admite PDF e imágenes.');if(azureConfigured()){job=await this.startAzureOCR(sql,u,input);}else{if(!process.env.OCR_PROCESSOR_URL)throw unavailable('Motor OCR');const oid=randomUUID();await sql.query('INSERT INTO ocr_jobs(id,firm_id,source_version_id,requested_by) VALUES($1,$2,$3,$4)',[oid,u.firm_id,id,u.id]);const {d}=await this.sourceVersion(sql,u,id,'upload');await enqueue(sql,u,'ocr',oid,d.case_id,{language:b.language});await audit(sql,u,oid,op,d.case_id);job=await one(sql,'SELECT * FROM ocr_jobs WHERE id=$1',[oid]);}}
     else{job=await one(sql,`SELECT * FROM ocr_jobs WHERE id=$1 AND firm_id=$2${op==='reviewOCRJob'?' FOR UPDATE':''}`,[id,u.firm_id]);if(!job)throw missing();source=job.source_version_id;}
     const {d,v}=await this.sourceVersion(sql,u,source,'upload');
+    if(op==='getOCRJob'&&job.status==='processing'&&job.engine===AZURE_ENGINE)job=await this.advanceAzureOCR(sql,u,job,d.case_id);
     if(op==='reviewOCRJob'){
       requireThat(b.sourceVersionId===source&&b.revision===job.revision&&['needs_review','reviewed'].includes(job.status),409,'OCR_REVISION_CHANGED','Revisa la versión y revisión vigentes.');const pages=(await sql.query('SELECT * FROM ocr_pages WHERE job_id=$1 AND firm_id=$2 ORDER BY page FOR UPDATE',[id,u.firm_id])).rows;requireThat(b.pages.length<=10&&new Set(b.pages.map((r:Row)=>r.page)).size===b.pages.length&&b.pages.every((r:Row)=>pages.some(p=>p.page===r.page)&&r.text.length<=50000),422,'OCR_PAGES_INVALID','Revisa hasta diez páginas existentes por solicitud.');for(const reviewed of b.pages){const p=pages.find(p=>p.page===reviewed.page)!;await sql.query('UPDATE ocr_pages SET reviewed_text=$1,reviewed_by=$2,reason=$3,history=history||$4::jsonb WHERE id=$5 AND firm_id=$6',[reviewed.text,u.id,b.reason,JSON.stringify([{text:p.reviewed_text,reviewerId:p.reviewed_by,reason:p.reason,at:new Date().toISOString()}]),p.id,u.firm_id]);}const pending=await one(sql,'SELECT 1 FROM ocr_pages WHERE job_id=$1 AND firm_id=$2 AND reviewed_text IS NULL LIMIT 1',[id,u.firm_id]);const status=pending?'needs_review':'reviewed';await sql.query('UPDATE ocr_jobs SET status=$1,revision=revision+1 WHERE id=$2 AND firm_id=$3',[status,id,u.firm_id]);job={...job,status,revision:job.revision+1};await audit(sql,u,id,op,d.case_id,b.reason);
     }

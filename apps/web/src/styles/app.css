@@ -146,3 +146,8 @@ a.open-claude{justify-self:start;text-decoration:none;display:inline-flex;align-
 .try-it{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 4px;font-size:13px}.try-it b{flex-basis:100%}
 .try-it span{background:#f4ede2;color:#6d4f2a;border-radius:16px;padding:6px 12px}
 .login-claude{background:#f4ede2;color:#6d4f2a;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
+/* Texto OCR: cabecera, páginas y paginación por lotes de diez */
+.ocr-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ocr-page textarea{font-family:inherit;font-size:13px;line-height:1.55}
+.ocr-page label small{font-weight:400;color:var(--muted)}
+.pager-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 6px}

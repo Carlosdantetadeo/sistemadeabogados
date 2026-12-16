@@ -59,7 +59,11 @@ export interface CalendarView { id: string; name: string; timezone: string; nonW
 export interface DocumentView {
   id: string; caseId: string; title: string; classification: 'operational' | 'financial'; status: string; currentVersionId?: string; version: number;
   mime?: string; sizeBytes?: number; sequence?: number; updatedAt?: string; authorId?: string; reviewStatus?: 'pending' | 'reviewed';
+  ocrJobId?: string; ocrStatus?: OCRStatus;
 }
+export type OCRStatus = 'queued' | 'processing' | 'needs_review' | 'reviewed' | 'failed';
+export interface OCRPage { page: number; rawText: string; reviewedText?: string; confidence?: number }
+export interface OCRJobView { id: string; sourceVersionId: string; status: OCRStatus; engine?: string; engineVersion?: string; pages: OCRPage[]; nextPage?: number; errorCode?: string; revision: number }
 export interface DocumentVersionView { id: string; documentId: string; sequence: number; authorId: string; createdAt: string; sha256: string; mime: string; sizeBytes: number; reviewStatus: 'pending' | 'reviewed' }
 export interface UploadView {
   id: string; caseId: string; status: 'quarantine' | 'analyzing' | 'preview_ready' | 'rejected' | 'incorporated'; sha256?: string; previewAvailable: boolean; reason?: string; version: number;

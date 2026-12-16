@@ -5,6 +5,7 @@ import {useSession} from '../auth/session';
 import {fmtDateTime, isDirection} from '../labels';
 import {Async, Button, Card, Empty, Field, FormDialog, Note, Select, Tag, invalid, useLoad, useToast} from '../ui';
 import {PublicationsCard, PublishDialog} from './Portal';
+import {OcrDialog, OcrStartDialog, ocrAction, ocrReadable} from './Ocr';
 
 const MB = 1024 * 1024;
 const formats: Record<string, {mime: string; max: number; label: string}> = {
@@ -39,6 +40,9 @@ export function DocumentsTab({caseId}: { caseId: string }) {
   const [versionsOf, setVersionsOf] = useState<DocumentView | null>(null);
   const [publishing, setPublishing] = useState<DocumentView | null>(null);
   const [published, setPublished] = useState(0);
+  const [ocrStart, setOcrStart] = useState<DocumentView | null>(null);
+  const [ocrView, setOcrView] = useState<{jobId: string; title: string} | null>(null);
+  const openOcr = (d: DocumentView) => d.ocrJobId && d.ocrStatus !== 'failed' ? setOcrView({jobId: d.ocrJobId, title: d.title}) : setOcrStart(d);
   const existing = typeof uploadFor === 'object' && uploadFor ? uploadFor : undefined;
   const canReview = me?.user.role !== 'assistant';
   const fail = (e: unknown) => toast((e as Error).message);
@@ -53,12 +57,17 @@ export function DocumentsTab({caseId}: { caseId: string }) {
             {d.sequence && d.sequence > 1 && <Tag tone="blue">Versión {d.sequence}</Tag>}
             {d.classification === 'financial' && <Tag tone="gold">Económico</Tag>}
             {d.reviewStatus === 'pending' && <Tag tone="gold">Por revisar</Tag>}
+            {(d.ocrStatus === 'queued' || d.ocrStatus === 'processing') && <Tag tone="blue">Leyendo texto</Tag>}
+            {d.ocrStatus === 'needs_review' && <Tag tone="gold">Texto por revisar</Tag>}
+            {d.ocrStatus === 'reviewed' && <Tag>Texto revisado</Tag>}
+            {d.ocrStatus === 'failed' && <Tag tone="red">Lectura fallida</Tag>}
           </div>
           <small>{kindLabel(d.mime)} · {fmtSize(d.sizeBytes)}{d.updatedAt ? ' · ' + fmtDateTime(d.updatedAt) : ''}{d.authorId ? ' · ' + staffName(d.authorId) : ''}</small></div>
         <div className="actions">
           {d.currentVersionId && <Button onClick={() => downloadVersion(d.currentVersionId!, d.title, d.mime).catch(fail)} label={'Descargar ' + d.title}>Descargar</Button>}
           {d.reviewStatus === 'pending' && canReview && <Button secondary label={'Marcar revisado ' + d.title} onClick={() => api.post(`/versions/${d.currentVersionId}/review`, {reason: 'Revisión del documento', version: d.sequence}).then(() => { toast('Documento revisado'); data.reload(); }, fail)}>Marcar revisado</Button>}
           {canReview && d.classification === 'operational' && d.reviewStatus === 'reviewed' && <Button secondary label={'Publicar al cliente ' + d.title} onClick={() => setPublishing(d)}>Publicar al cliente</Button>}
+          {ocrReadable(d) && <Button secondary label={ocrAction(d) + ' de ' + d.title} onClick={() => openOcr(d)}>{ocrAction(d)}</Button>}
           <Button secondary label={'Nueva versión de ' + d.title} onClick={() => setUploadFor(d)}>Nueva versión</Button>
           {d.sequence && d.sequence > 1 && <Button secondary label={'Versiones de ' + d.title} onClick={() => setVersionsOf(d)}>Versiones</Button>}
         </div>
@@ -115,6 +124,8 @@ export function DocumentsTab({caseId}: { caseId: string }) {
       </>}
     </FormDialog>
 
+    <OcrStartDialog doc={ocrStart} onClose={() => setOcrStart(null)} onStarted={jobId => { const d = ocrStart!; setOcrStart(null); data.reload(); setOcrView({jobId, title: d.title}); }} />
+    <OcrDialog jobId={ocrView?.jobId ?? null} title={ocrView?.title ?? ''} onClose={() => setOcrView(null)} onChanged={data.reload} />
     {versionsOf && <VersionsDialog doc={versionsOf} onClose={() => setVersionsOf(null)} />}
     <PublishDialog caseId={caseId} target={publishing ? {kind: 'document', doc: publishing} : null} onClose={() => setPublishing(null)} onDone={() => setPublished(n => n + 1)} />
     <PublicationsCard caseId={caseId} reloadKey={published} />
