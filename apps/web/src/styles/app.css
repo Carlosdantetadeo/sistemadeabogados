@@ -117,6 +117,8 @@ fieldset.audience{border:1px solid var(--line);border-radius:8px;padding:8px 14p
 /* Vista rápida */
 .row-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 td .row-actions:has(a){justify-content:space-between}
+/* Los botones de la columna de acción no se encogen ni parten el texto («Abrir →»). */
+td .row-actions>*,td .actions>*{flex-shrink:0;white-space:nowrap}
 .tree-row .case-item-quick{width:32px;height:32px;min-height:32px;margin-left:auto}
 .list-item>.case-item-quick{align-self:center}
 .panel-head-actions .button{white-space:nowrap;display:inline-flex;align-items:center}
