@@ -28,7 +28,7 @@ const LABELS: Label[] = [
   {re: 'ORGANO\\s+JURISDICCIONAL', key: 'organo', scope: 'case'},
   {re: 'DISTRITO\\s+JUDICIAL', key: 'distrito', scope: 'case'},
   {re: 'ESPECIALISTA(?:\\s+LEGAL)?', key: 'especialista', scope: 'case'},
-  {re: 'SECRETARIO(?:\\s+JUDICIAL)?', key: 'especialista', scope: 'case'},
+  {re: 'SECRETARI[OA](?:\\s+JUDICIAL)?', key: 'especialista', scope: 'case'},
   {re: 'ETAPA\\s+PROCESAL', key: 'etapa', scope: 'case'},
   {re: 'VIA\\s+PROCEDIMENTAL', key: 'proceso', scope: 'case'},
   {re: '(?:N[°º]\\s*(?:DE\\s+)?)EXPEDIENTE', key: 'numero', scope: 'case'},
@@ -95,7 +95,7 @@ export function parseDate(value: string): {fecha: string; hora?: string} | undef
   return {fecha: `${y}-${mm}-${dd}`, hora};
 }
 
-const NUMBER_RE = /(\d{1,5})\s*-\s*(\d{4})\s*-\s*(\d{1,3})\s*-\s*(\d{4})\s*-\s*([A-Z]{2})\s*-\s*([A-Z]{2})\s*-\s*(\d{1,2})/i;
+const NUMBER_RE = /(\d{1,5})\s*-\s*(\d{4})\s*-\s*(\d{1,4})\s*-\s*(\d{4})\s*-\s*([A-Z]{2})\s*-\s*([A-Z]{2})\s*-\s*(\d{1,2})/i;
 /** Número de expediente del PJ: 00123-2024-0-1801-JR-CI-01 (número-año-incidente-distrito-órgano-especialidad-juzgado). */
 export function normalizeNumber(value: string) {
   const m = fold(value).toUpperCase().match(NUMBER_RE);
