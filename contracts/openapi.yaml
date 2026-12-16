@@ -17958,6 +17958,10 @@
           },
           "nextAction": {
             "type": "string"
+          },
+          "physicalLocation": {
+            "type": "string",
+            "maxLength": 200
           }
         },
         "required": [
@@ -18020,6 +18024,9 @@
           "version": {
             "type": "integer",
             "minimum": 1
+          },
+          "physicalLocation": {
+            "type": "string"
           },
           "judicialNumber": {
             "type": "string"
@@ -20907,6 +20914,10 @@
           },
           "authority": {
             "type": "string"
+          },
+          "physicalLocation": {
+            "type": "string",
+            "maxLength": 200
           },
           "matter": {
             "type": "string"

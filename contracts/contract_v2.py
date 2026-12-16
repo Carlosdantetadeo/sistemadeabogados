@@ -37,7 +37,7 @@ SC={
  'ProjectView':obj({'id':ID,'code':S,'name':S,'kind':enum('personal','business'),'companyName':S,'matter':S,'clientId':ID,'clientName':S,'leadId':ID,'leadName':S,'partnerId':ID,'status':enum('draft','active','suspended','closed'),'version':VER},['id','code','name','kind','clientName','leadName','status','version']),
  'ConflictInput':obj({'result':enum('pending','clear','resolved'),'reason':S,'version':VER},['result','version']),
  'ConflictView':obj({'id':ID,'projectId':ID,'result':S,'reviewerId':ID,'reason':S,'createdAt':TIME},['id','projectId','result','reviewerId','createdAt']),
- 'CaseInput':obj({'projectId':ID,'title':S,'type':enum('judicial','extrajudicial'),'judicialNumber':S,'authority':S,'matter':S,'instance':S,'stage':S,'openedOn':DATE,'responsibleId':ID,'followupId':ID,'backupId':ID,'parentId':ID,'nextAction':S},['projectId','title','type','responsibleId','openedOn']),
+ 'CaseInput':obj({'projectId':ID,'title':S,'type':enum('judicial','extrajudicial'),'judicialNumber':S,'authority':S,'matter':S,'instance':S,'stage':S,'openedOn':DATE,'responsibleId':ID,'followupId':ID,'backupId':ID,'parentId':ID,'nextAction':S,'physicalLocation':{'type':'string','maxLength':200}},['projectId','title','type','responsibleId','openedOn']),
  'CaseView':obj({'id':ID,'projectId':ID,'code':S,'title':S,'type':S,'stage':S,'status':enum('draft','open','in_progress','suspended','closed'),'responsibleId':ID,'followupId':ID,'backupId':ID,'nextAction':S,'version':VER},['id','projectId','code','title','status','version']),
  'CaseTransition':obj({'status':enum('open','in_progress','suspended','closed'),'archived':BOOL,'reason':S,'pendingDispositionIds':arr(ID),'version':VER},['status','reason','version']),
  'GrantInput':obj({'userId':ID,'actions':arr(ACTIONS),'validFrom':TIME,'validUntil':TIME,'reason':S,'version':VER},['userId','actions','validFrom','reason','version']),
@@ -114,7 +114,7 @@ SC['MailboxView']['required']=['id','alias','responsibleId','checkTime','timezon
 SC['MailboxView']['properties'].update({'holderId':ID,'supervisorId':ID,'lastCheckOn':DATE,'lastNoticeCount':{'type':'integer','minimum':0}})
 for name in ['Client','Project','Activity','Cost','Deadline']:
     SC[name+'Update']=obj({**SC[name+'Input']['properties'],'reason':S,'version':VER},['reason','version'])
-SC['CaseUpdate']=obj({'title':S,'authority':S,'matter':S,'stage':S,'nextAction':S,'reason':S,'version':VER},['reason','version'])
+SC['CaseUpdate']=obj({'title':S,'authority':S,'physicalLocation':{'type':'string','maxLength':200},'matter':S,'stage':S,'nextAction':S,'reason':S,'version':VER},['reason','version'])
 # Ficha judicial uniforme: mismas casillas venga del reporte del CEJ pegado o del texto OCR de un documento.
 JUD_FIELDS=['numero','organo','distrito','juez','especialista','fechaInicio','proceso','observacion','especialidad','materia','estado','etapa','fechaConclusion','ubicacion','motivoConclusion','sumilla']
 SC['JudicialFields']=obj({k:{'type':'string','maxLength':2000} for k in JUD_FIELDS})
@@ -127,7 +127,7 @@ SC['JudicialExtractInput']=obj({'source':enum('text','ocr'),'text':{'type':'stri
 SC['JudicialDraftView']=obj({'source':enum('text','ocr'),'currentNumber':S,'fields':ref('JudicialFields'),'parties':arr(ref('JudicialParty')),'actions':arr(ref('JudicialActionView')),'recognized':{'type':'integer','minimum':0},'warnings':arr(S)},['source','fields','parties','actions','recognized','warnings'])
 SC['JudicialImportInput']=obj({'source':enum('text','ocr'),'fields':ref('JudicialFields'),'parties':{'type':'array','maxItems':50,'items':ref('JudicialParty')},'actions':{'type':'array','maxItems':300,'items':ref('JudicialActionInput')},'reason':S,'version':VER},['source','fields','parties','actions','version'])
 SC['JudicialImportView']=obj({'case':ref('CaseView'),'createdActivities':{'type':'integer','minimum':0},'skippedActivities':{'type':'integer','minimum':0},'warnings':arr(S)},['case','createdActivities','skippedActivities','warnings'])
-SC['CaseView']['properties'].update({'judicialNumber':S,'authority':S,'judicial':ref('JudicialRecordView')})
+SC['CaseView']['properties'].update({'physicalLocation':S,'judicialNumber':S,'authority':S,'judicial':ref('JudicialRecordView')})
 SC['ProjectUpdate']['properties']['status']=enum('draft','active','suspended','closed')
 # Estudio pequeño: el motivo del cambio de un caso es opcional (queda en auditoría si se indica).
 SC['ProjectUpdate']['required']=['version']

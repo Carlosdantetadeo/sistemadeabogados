@@ -93,6 +93,7 @@ function Panel({state, setState, close}: { state: State; setState: (s: State) =>
         {tab === 'resumen' && <Card title="Ficha rápida"><div className="meta-grid">
           <div><small>Estado</small><CaseStatusTag status={c.status} /></div>
           <div><small>Próxima acción</small>{c.nextAction || '—'}</div>
+          {c.physicalLocation && <div><small>Ubicación del físico</small>{c.physicalLocation}</div>}
           <div><small>Seguimiento</small>{staffName(c.followupId)}</div>
           <div><small>Suplente</small>{staffName(c.backupId)}</div>
           {project && <div><small>Abogado líder del caso</small>{project.leadName}</div>}

@@ -112,6 +112,7 @@ export function CaseDetailPage() {
           <div><small>Seguimiento</small>{staffName(c.followupId)}</div>
           <div><small>Suplente</small>{staffName(c.backupId)}</div>
           <div><small>Código</small>{c.code}</div>
+          <div><small>Ubicación del físico</small>{c.physicalLocation || 'Sin registrar'}</div>
           {c.judicialNumber && <div><small>N.° de expediente judicial</small>{c.judicialNumber}</div>}
           {c.authority && <div><small>Órgano jurisdiccional</small>{c.authority}</div>}
         </div></Card>
@@ -138,7 +139,7 @@ export function CaseDetailPage() {
       </>}</Async>}
 
       <FormDialog title="Editar expediente" open={dialog === 'edit'} onClose={() => setDialog('')} onSubmit={async f => {
-        const body = {title: String(f.get('title')).trim() || invalid('Indica el título.'), matter: String(f.get('matter')) || undefined, stage: String(f.get('stage')).trim(), nextAction: String(f.get('nextAction')).trim(), reason: String(f.get('reason')).trim(), version: c.version};
+        const body = {title: String(f.get('title')).trim() || invalid('Indica el título.'), matter: String(f.get('matter')) || undefined, stage: String(f.get('stage')).trim(), nextAction: String(f.get('nextAction')).trim(), physicalLocation: String(f.get('physicalLocation')).trim(), reason: String(f.get('reason')).trim(), version: c.version};
         await api.patch('/cases/' + c.id, body); toast('Expediente actualizado'); data.reload();
       }}>
         <Field label="Título" name="title" required defaultValue={c.title} maxLength={200} />
@@ -147,6 +148,7 @@ export function CaseDetailPage() {
           <Select label="Materia" name="matter" defaultValue=""><option value="">Sin cambios</option>{matters.map(m => <option key={m}>{m}</option>)}</Select>
         </div>
         <Field label="Próxima acción" name="nextAction" defaultValue={c.nextAction} maxLength={200} />
+        <Field label="Ubicación del físico" name="physicalLocation" defaultValue={c.physicalLocation} maxLength={200} hint="Dónde está el expediente en papel. Por ejemplo: Archivo 2, estante B, caja 14." />
         <Reason />
       </FormDialog>
 

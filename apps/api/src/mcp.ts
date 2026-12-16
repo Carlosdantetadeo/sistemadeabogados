@@ -218,7 +218,7 @@ export class Mcp {
   const name=await this.staff(sql,u);
   const p=await one(sql,'SELECT p.name,p.kind,p.matter,p.company_name,cl.name client_name,p.lead_id FROM projects p JOIN clients cl ON cl.id=p.client_id AND cl.firm_id=p.firm_id WHERE p.id=$1 AND p.firm_id=$2',[c.project_id,c.firm_id]);
   const j=c.data?.judicial;
-  return {expediente:c.code,id:c.id,titulo:c.title,tipo:c.type,estado:c.status,archivado:c.archived||undefined,etapa:c.data?.stage||undefined,materia:c.data?.matter||undefined,proximaAccion:c.data?.nextAction||undefined,
+  return {expediente:c.code,id:c.id,titulo:c.title,tipo:c.type,estado:c.status,archivado:c.archived||undefined,etapa:c.data?.stage||undefined,materia:c.data?.matter||undefined,proximaAccion:c.data?.nextAction||undefined,ubicacionFisica:c.data?.physicalLocation||undefined,
    numeroJudicial:c.judicial_number||undefined,organo:c.authority||undefined,
    caso:p?{nombre:p.name,tipo:p.kind==='business'?'Empresarial':'Personal',empresa:p.company_name||undefined,materia:p.matter||undefined,cliente:p.client_name,lider:name(p.lead_id)}:undefined,
    equipo:{responsable:name(c.responsible_id),seguimiento:name(c.followup_id),suplente:name(c.backup_id)},
@@ -258,7 +258,7 @@ export class Mcp {
    {name:'resumen_expediente',title:'Resumen del expediente',description:'Reúne la ficha, los datos judiciales y las partes, las últimas actuaciones, los plazos vigentes, las tareas pendientes, las audiencias, las notificaciones y la lista de documentos de un expediente para que puedas resumirlo. No incluye finanzas.',
     inputSchema:obj({...exp,actuaciones:{type:'integer',minimum:1,maximum:50,description:'Cuántas actuaciones recientes incluir (por defecto 15).'}},['expediente']),
     run:async(sql,u,a)=>{const c=await this.resolve(sql,u,a.expediente);return {caseId:c.id,result:{...await this.ficha(sql,u,c),ultimasActuaciones:await this.activities(sql,u,c.id,Math.min(Number(a.actuaciones)||15,50)),plazosVigentes:await this.deadlines(sql,u,c.id),tareasPendientes:await this.tasks(sql,u,c.id),audiencias:await this.hearings(sql,u,c.id),notificaciones:(await this.notices(sql,u,c.id)).slice(0,20),documentos:await this.documents(sql,u,c.id)}};}},
-   {name:'ver_expediente',title:'Ficha del expediente',description:'Ficha del expediente: estado, etapa, caso, cliente, equipo y datos judiciales importados (juzgado, juez, especialista, partes). Sin finanzas.',
+   {name:'ver_expediente',title:'Ficha del expediente',description:'Ficha del expediente: estado, etapa, caso, cliente, equipo, dónde está el expediente en papel (ubicación del físico) y datos judiciales importados (juzgado, juez, especialista, partes). Sin finanzas.',
     inputSchema:obj(exp,['expediente']),run:async(sql,u,a)=>{const c=await this.resolve(sql,u,a.expediente);return {caseId:c.id,result:await this.ficha(sql,u,c)};}},
    {name:'listar_actuaciones',title:'Actuaciones',description:'Historia del expediente (escritos, resoluciones, reuniones, llamadas), de la más reciente a la más antigua.',
     inputSchema:obj({...exp,...limit},['expediente']),run:async(sql,u,a)=>{const c=await this.resolve(sql,u,a.expediente);return {caseId:c.id,result:{expediente:c.code,actuaciones:await this.activities(sql,u,c.id,Math.min(Number(a.limite)||25,100))}};}},

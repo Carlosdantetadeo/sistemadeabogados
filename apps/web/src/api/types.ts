@@ -21,7 +21,7 @@ export interface ProjectPage { items: ProjectView[]; nextCursor: string | null; 
 export type CaseStatus = 'draft' | 'open' | 'in_progress' | 'suspended' | 'closed';
 export interface CaseView {
   id: string; projectId: string; code: string; title: string; type?: string; stage?: string; status: CaseStatus;
-  responsibleId?: string; followupId?: string; backupId?: string; nextAction?: string; version: number;
+  responsibleId?: string; followupId?: string; backupId?: string; nextAction?: string; physicalLocation?: string; version: number;
   judicialNumber?: string; authority?: string; judicial?: JudicialRecord;
 }
 export type JudicialFieldKey = 'numero' | 'organo' | 'distrito' | 'juez' | 'especialista' | 'fechaInicio' | 'proceso' | 'observacion' | 'especialidad' | 'materia' | 'estado' | 'etapa' | 'fechaConclusion' | 'ubicacion' | 'motivoConclusion' | 'sumilla';

@@ -50,6 +50,11 @@ test('conector MCP: solo lectura con los permisos de la persona, sin finanzas y 
   const {caseId}=await seedCase(x,true);await seedDocument(x,caseId);await seedDocument(x,caseId,'financial');
   await api(x,'post',`/cases/${caseId}/activities`,'lawyer').send({type:'escrito',title:'Demanda presentada',description:'Se presentó la demanda.',occurredAt:'2026-12-01T10:00:00-05:00'}).expect(201);
   await x.db.query("UPDATE cases SET judicial_number='00123-2024-0-1801-JR-CI-01' WHERE id=$1",[caseId]);
+  // ubicación del expediente en papel: se edita en la ficha y Claude la ve
+  const before=(await api(x,'get',`/cases/${caseId}`,'lawyer').expect(200)).body;
+  const edited=(await api(x,'patch',`/cases/${caseId}`,'lawyer').send({physicalLocation:'Archivo 2, caja 14',reason:'Ubicar el físico',version:before.version}).expect(200)).body;
+  assert.equal(edited.physicalLocation,'Archivo 2, caja 14');
+  await api(x,'patch',`/cases/${caseId}`,'lawyer').send({physicalLocation:'x'.repeat(201),reason:'Muy largo',version:edited.version}).expect(400);
   const t=await connect(x,'lawyer');
   const init=(await rpc(x,t.access_token,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}}).expect(200)).body.result;
   assert.equal(init.protocolVersion,'2025-06-18');assert.ok(init.capabilities.tools);
@@ -61,7 +66,7 @@ test('conector MCP: solo lectura con los permisos de la persona, sin finanzas y 
   const found=await call(x,t.access_token,'buscar_expedientes',{texto:'00123-2024-0-1801-JR-CI-01'});assert.equal(found.data.expedientes.length,1);
   const code=found.data.expedientes[0].expediente;
   const summary=await call(x,t.access_token,'resumen_expediente',{expediente:'123-2024-0-1801-jr-ci-1'});
-  assert.equal(summary.data.expediente,code);assert.equal(summary.data.ultimasActuaciones[0].titulo,'Demanda presentada');
+  assert.equal(summary.data.expediente,code);assert.equal(summary.data.ficha?.ubicacionFisica??summary.data.ubicacionFisica,'Archivo 2, caja 14');assert.equal(summary.data.ultimasActuaciones[0].titulo,'Demanda presentada');
   assert.equal(summary.data.documentos.length,1,'el documento financiero no aparece');
   assert.ok(!/amount|monto|honorario|cuota|pago/i.test(summary.text));
   assert.ok((await call(x,t.access_token,'ver_agenda',{})).data.eventos);
