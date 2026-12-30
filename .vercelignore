@@ -12,3 +12,14 @@
 !apps/api/scripts/copy-contract.mjs
 !contracts
 !contracts/openapi.yaml
+# Proyecto único (leixdei-app): función de la API y app web
+!vercel.json
+!api
+!api/**
+!apps/web
+!apps/web/**
+apps/web/node_modules
+apps/web/dist
+apps/web/screenshots
+apps/web/.vercel
+apps/web/tsconfig.tsbuildinfo

@@ -151,3 +151,25 @@ a.open-claude{justify-self:start;text-decoration:none;display:inline-flex;align-
 .ocr-page textarea{font-family:inherit;font-size:13px;line-height:1.55}
 .ocr-page label small{font-weight:400;color:var(--muted)}
 .pager-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+
+/* Agente de voz del propietario */
+@media(min-width:761px){.agent-console{position:sticky;top:88px;z-index:1}}
+.agent-ask{display:flex;align-items:center;gap:12px}
+.agent-ask label{margin:0}
+.agent-mic{flex:none;width:64px;height:64px;border-radius:50%;border:0;background:var(--green);color:white;display:grid;place-items:center;box-shadow:0 6px 18px #194b3f33}
+.agent-mic svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.agent-mic.on{background:#a13528;animation:agent-pulse 1.2s ease-in-out infinite}
+@keyframes agent-pulse{0%,100%{box-shadow:0 0 0 0 #a1352855}50%{box-shadow:0 0 0 12px #a1352800}}
+.agent-tools-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.agent-tools-row .check{margin:0}
+.agent-thinking{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+.agent-examples{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:13px}
+.agent-answer .agent-q small{display:block;color:var(--muted);font-size:11px}
+.agent-answer .agent-q b{font-size:14px}
+.agent-text{font-size:17px;line-height:1.6;margin:12px 0 14px;color:var(--ink)}
+.agent-card .eyebrow{display:block;margin-bottom:8px}
+.agent-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.agent-rate{width:44px;border:1px solid var(--line);background:white;border-radius:8px;font-size:18px}
+.agent-rate.on{background:#edf4ed;border-color:#698975}
+.agent-comment{display:flex;gap:10px;margin-top:12px}
+@media(max-width:760px){.agent-ask{flex-wrap:wrap}.agent-ask .grow{flex:1 1 calc(100% - 80px)}.agent-ask>.button{width:100%}.agent-text{font-size:16px}.money-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}

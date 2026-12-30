@@ -16,6 +16,7 @@ import {Worker} from './worker.js';
 import {SupportAccess} from './support.js';
 import {Judicial} from './judicial.js';
 import {Mcp} from './mcp.js';
+import {Agent} from './agent.js';
 import {Storage} from './storage.js';
 import {User,asUser,caseAccess,economic,manage,admin} from './policy.js';
 import {projectAccess} from './core.js';
@@ -23,12 +24,13 @@ import {ApiError,requireThat,missing} from './errors.js';
 export function canonical(value:any):string{if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';return JSON.stringify(value);}
 export class Runtime {
  readonly auth:Auth;readonly contract=new Contract();readonly core=new Core();readonly finance=new Finance();readonly fees=new Fees();readonly financeViews=new FinanceViews();readonly accounts=new Accounts();readonly operations=new Operations();readonly documents:Documents;readonly portal=new PortalReports();readonly support=new SupportAccess();
- readonly imports:Imports;readonly worker:Worker;readonly judicial:Judicial;readonly mcp:Mcp;
- constructor(readonly db:Database,storage:Storage){this.auth=new Auth(db);this.documents=new Documents(storage);this.judicial=new Judicial(this.documents);this.mcp=new Mcp(db,this);this.imports=new Imports(storage);this.worker=new Worker(db,storage);}
+ readonly imports:Imports;readonly worker:Worker;readonly judicial:Judicial;readonly mcp:Mcp;readonly agent:Agent;
+ constructor(readonly db:Database,storage:Storage){this.auth=new Auth(db);this.documents=new Documents(storage);this.judicial=new Judicial(this.documents);this.mcp=new Mcp(db,this);this.agent=new Agent(db,this);this.imports=new Imports(storage);this.worker=new Worker(db,storage);}
  async execute(req:Request,res:Response){
   const requestId=randomUUID();res.setHeader('X-Request-Id',requestId);res.setHeader('Cache-Control','no-store');
   try{
     if(await this.mcp.handle(req,res))return; // conector MCP de solo lectura y su OAuth
+    if(await this.agent.handle(req,res))return; // agente de voz del propietario (D10)
     if(req.path.startsWith('/auth/'))return await this.auth.handle(req,res);
     if(req.path==='/healthz'){res.json({status:'process_ready',version:'0.1.0'});return;}
     if(req.path==='/internal/jobs/run'){

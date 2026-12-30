@@ -34,10 +34,10 @@ function redirectAllowed(uri:string){
 const text=(v:unknown,max=1500)=>typeof v==='string'?(v.length>max?v.slice(0,max)+'…':v):v;
 const day=(v:unknown)=>v instanceof Date?v.toISOString().slice(0,10):v;
 
-type Tool={name:string;title:string;description:string;inputSchema:Row;run:(sql:Sql,u:User,a:Row)=>Promise<{result:unknown;caseId?:string}>};
+export type Tool={name:string;title:string;description:string;inputSchema:Row;run:(sql:Sql,u:User,a:Row)=>Promise<{result:unknown;caseId?:string}>};
 
 export class Mcp {
- private tools:Tool[];
+ readonly tools:Tool[];
  constructor(private readonly db:Database,private readonly rt:Runtime){this.tools=this.buildTools();}
 
  private base(req:Request){
@@ -200,9 +200,9 @@ export class Mcp {
  }
 
  // ---------- Herramientas (solo lectura, sin finanzas) ----------
- private async staff(sql:Sql,u:User){const r=(await sql.query('SELECT id,name FROM users WHERE firm_id=$1',[u.firm_id])).rows;const m=new Map(r.map((x:Row)=>[x.id,x.name]));return (id?:string|null)=>id?m.get(id)||undefined:undefined;}
+ async staff(sql:Sql,u:User){const r=(await sql.query('SELECT id,name FROM users WHERE firm_id=$1',[u.firm_id])).rows;const m=new Map(r.map((x:Row)=>[x.id,x.name]));return (id?:string|null)=>id?m.get(id)||undefined:undefined;}
  /** Acepta el código interno (EXP-…), el número judicial o el identificador; siempre dentro del alcance de la persona. */
- private async resolve(sql:Sql,u:User,ref:unknown):Promise<Row>{
+ async resolve(sql:Sql,u:User,ref:unknown):Promise<Row>{
   const value=String(ref??'').trim();requireThat(value,422,'CASE_REQUIRED','Indica el expediente (código EXP-… o número judicial).');
   if(UUID.test(value))return caseAccess(sql,u,value);
   const s=caseScope(u);const n=normalizeNumber(value);

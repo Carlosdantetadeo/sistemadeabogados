@@ -9,6 +9,7 @@ import {AgendaPage, MailboxesPage} from './pages/Agenda';
 import {CollectionsPage, FinanceSummaryPage} from './pages/Finance';
 import {Login} from './pages/Login';
 import {ClaudePage} from './pages/Claude';
+import {AgentPage, AgentUsagePage} from './pages/Agent';
 import {ProjectDetailPage, ProjectsPage} from './pages/Projects';
 import {Loading, Page} from './ui';
 
@@ -17,6 +18,7 @@ export function App() {
   if (loading) return <div className="boot"><Loading text="Comprobando la sesión…" /></div>;
   if (!me) return <Login />;
   const client = me.user.role === 'client';
+  const owner = me.user.role === 'manager' || me.user.role === 'superadmin';
   return <Routes>
     <Route element={<Layout />}>
       <Route index element={<Navigate to={client ? '/portal' : '/agenda'} replace />} />
@@ -33,6 +35,7 @@ export function App() {
         <Route path="cobranza" element={<CollectionsPage />} />
         <Route path="personal" element={<StaffAdminPage />} />
         <Route path="conectar-claude" element={<ClaudePage />} />
+        {owner && <><Route path="agente" element={<AgentPage />} /><Route path="agente/uso" element={<AgentUsagePage />} /></>}
       </>}
       <Route path="*" element={<Page title="Página no encontrada" description="La dirección no existe o no está disponible para tu perfil."><></></Page>} />
     </Route>
